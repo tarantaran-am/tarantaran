@@ -75,5 +75,8 @@ export default defineConfig({
     command: "npm run build && npm run start",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
+    // The command builds the site first: without a warm .next/cache (CI keeps it only after a green
+    // run, GitHub drops it after a week unused) that alone takes longer than Playwright's 60 s default.
+    timeout: 300_000,
   },
 });
