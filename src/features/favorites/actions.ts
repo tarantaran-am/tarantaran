@@ -1,8 +1,7 @@
 "use server";
 
 import { requireAccount } from "@/features/auth/dal";
-import { prisma } from "@/shared/lib/db";
-import { saveFavorite } from "./save";
+import { removeFavoriteRow, saveFavorite } from "./save";
 
 // Only couples keep favorites; the heart is not shown to vendors.
 async function requireCouple() {
@@ -18,5 +17,5 @@ export async function addFavorite(vendorId: string): Promise<void> {
 
 export async function removeFavorite(vendorId: string): Promise<void> {
   const account = await requireCouple();
-  await prisma.favorite.deleteMany({ where: { accountId: account.id, vendorId } });
+  await removeFavoriteRow(account.id, vendorId);
 }

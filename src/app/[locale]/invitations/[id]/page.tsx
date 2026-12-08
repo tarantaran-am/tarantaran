@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireAccount } from "@/features/auth/dal";
 import { BuilderScreen } from "@/features/invitations/BuilderScreen";
-import { splitStartsAt, type InvitationLanguage } from "@/features/invitations/content";
+import { draftFromInvitation } from "@/features/invitations/content";
 import { getOwnInvitation } from "@/features/invitations/queries";
 
 export { generateMetadata } from "@/features/invitations/metadata";
@@ -21,20 +21,7 @@ export default async function EditInvitationPage(props: PageProps<"/[locale]/inv
         isPublished: invitation.isPublished,
         isBlocked: invitation.isBlocked,
       }}
-      initial={{
-        template: invitation.template,
-        language: invitation.language as InvitationLanguage,
-        partnerOne: invitation.partnerOne,
-        partnerTwo: invitation.partnerTwo,
-        ...splitStartsAt(invitation.startsAt),
-        venueName: invitation.venueName,
-        venueAddress: invitation.venueAddress ?? "",
-        mapUrl: invitation.mapUrl ?? "",
-        schedule: invitation.schedule as { time: string; title: string }[],
-        dressCode: invitation.dressCode ?? "",
-        message: invitation.message ?? "",
-        rsvpDeadline: invitation.rsvpDeadline?.toISOString().slice(0, 10) ?? "",
-      }}
+      initial={draftFromInvitation(invitation)}
     />
   );
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { InvitationPage } from "@/features/invitations/InvitationPage";
+import { OfflineCard } from "@/features/invitations/OfflineCard";
 import { RsvpForm } from "@/features/invitations/RsvpForm";
 import {
   getPublishedInvitation,
@@ -28,6 +30,9 @@ export async function generateMetadata({ params }: PageProps<"/i/[slug]">): Prom
     title,
     description: `${formatWeddingDate(view.startsAt, view.language).date} · ${view.venueName}`,
     openGraph: { title, url: `${SITE_URL}/i/${invitation.slug}`, type: "website", siteName: BRAND },
+    // Added to the home screen, it opens this invitation under the couple's names (see manifest/route.ts).
+    manifest: `/i/${invitation.slug}/manifest`,
+    appleWebApp: { capable: true, title },
   };
 }
 
@@ -38,7 +43,9 @@ export default async function InvitationRoute({ params }: PageProps<"/i/[slug]">
   const view = viewFromInvitation(invitation);
   const messages = await invitationMessages(view.language);
   const t = invitationTranslator(view.language, messages);
+  const tOffline = await getTranslations({ locale: view.language, namespace: "Offline" });
   const isPast = isAfterWedding(invitation);
+  const theme = THEMES[view.template];
 
   return (
     <InvitationPage
@@ -50,14 +57,25 @@ export default async function InvitationRoute({ params }: PageProps<"/i/[slug]">
           slug={invitation.slug}
           view={view}
           messages={messages}
-          theme={THEMES[view.template]}
+          theme={theme}
           closed={!isAcceptingAnswers(invitation)}
         />
       }
       footer={
-        <a href={SITE_URL} className="underline-offset-4 hover:underline">
-          {t("madeWith")}
-        </a>
+        <>
+          <OfflineCard
+            buttonClassName={theme.button}
+            labels={{
+              saving: tOffline("invitationSaving"),
+              saved: tOffline("invitationSaved"),
+              addToHomeScreen: tOffline("addToHomeScreen"),
+              iosHint: tOffline("iosInstallHint"),
+            }}
+          />
+          <a href={SITE_URL} className="underline-offset-4 hover:underline">
+            {t("madeWith")}
+          </a>
+        </>
       }
     />
   );

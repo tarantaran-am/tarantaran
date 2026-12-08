@@ -1,19 +1,24 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { revalidatePath } from "next/cache";
 import * as Sentry from "@sentry/nextjs";
 import { requireAccount } from "@/features/auth/dal";
 import { Prisma, type Invitation } from "@/generated/prisma/client";
 import { prisma } from "@/shared/lib/db";
 import { isPhotoExtension } from "@/shared/lib/photo/limits";
 import { bucketStorage } from "@/shared/lib/storage";
-import { MAX_DRAFTS, invitationContentSchema, startsAt, type InvitationDraft, type InvitationField } from "./content";
+import { draftShapeSchema, type DraftShape, type InvitationDraft, type InvitationField } from "./content";
+import { refreshPublicPage, writeInvitation } from "./save";
 import { slugCandidates } from "./slug";
 
 const storage = bucketStorage("invitations");
 
-export type SaveResult = { id: string } | { error: "invalid"; invalid: InvitationField[] } | { error: "limit" };
+export type SaveResult =
+  | { id: string }
+  | { error: "invalid"; invalid: InvitationField[] }
+  | { error: "limit" | "missing" }
+  // Changed elsewhere since the builder loaded it (or last saved): see saveDecision.
+  | { error: "conflict"; server: InvitationDraft };
 
 // The invitation, if it belongs to the signed-in account; anything else looks like it doesn't exist.
 async function ownInvitation(id: string): Promise<Invitation> {
@@ -23,38 +28,30 @@ async function ownInvitation(id: string): Promise<Invitation> {
   return invitation;
 }
 
-// "layout" takes the share image under the page along with it, so the link preview updates too.
-function refreshPublicPage(invitation: Pick<Invitation, "slug">) {
-  if (invitation.slug) revalidatePath(`/i/${invitation.slug}`, "layout");
-}
-
-export async function saveInvitation(id: string | null, draft: InvitationDraft): Promise<SaveResult> {
+// `base` is the invitation as the builder last had it from the server, so that a save never silently
+// replaces changes made elsewhere in the meantime; `force` is the couple choosing their version.
+export async function saveInvitation(
+  id: string | null,
+  draft: DraftShape,
+  base?: InvitationDraft,
+  force = false,
+): Promise<SaveResult> {
   const account = await requireAccount();
-  const parsed = invitationContentSchema.safeParse(draft);
-  if (!parsed.success) {
-    return { error: "invalid", invalid: [...new Set(parsed.error.issues.map((i) => i.path[0] as InvitationField))] };
+  const checkedBase = draftShapeSchema.safeParse(base);
+  const outcome = await writeInvitation(account, id, draft, {
+    base: checkedBase.success ? checkedBase.data : undefined,
+    force: force === true,
+  });
+  switch (outcome.status) {
+    case "sent":
+      return { id: outcome.id };
+    case "invalid":
+      return { error: "invalid", invalid: outcome.invalid };
+    case "conflict":
+      return { error: "conflict", server: outcome.server };
+    default:
+      return { error: outcome.status };
   }
-  const { date, time, rsvpDeadline, ...content } = parsed.data;
-  const data = {
-    ...content,
-    venueAddress: content.venueAddress ?? null,
-    mapUrl: content.mapUrl ?? null,
-    dressCode: content.dressCode ?? null,
-    message: content.message ?? null,
-    startsAt: startsAt({ date, time }),
-    rsvpDeadline: rsvpDeadline ? new Date(`${rsvpDeadline}T00:00:00Z`) : null,
-  };
-
-  if (id) {
-    const invitation = await ownInvitation(id);
-    await prisma.invitation.update({ where: { id: invitation.id }, data });
-    refreshPublicPage(invitation);
-    return { id: invitation.id };
-  }
-
-  if ((await prisma.invitation.count({ where: { accountId: account.id } })) >= MAX_DRAFTS) return { error: "limit" };
-  const created = await prisma.invitation.create({ data: { ...data, accountId: account.id }, select: { id: true } });
-  return { id: created.id };
 }
 
 // One live invitation per account: publishing one takes down the one that was live before. The address

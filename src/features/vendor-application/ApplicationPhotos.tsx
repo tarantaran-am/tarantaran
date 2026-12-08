@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { OfflineNote } from "@/shared/components/OfflineNote";
+import { useIsOffline } from "@/shared/lib/offline-state";
 import { ChevronLeft, ChevronRight, ImagePlus, LoaderCircle, X } from "lucide-react";
 import { PHOTO_ACCEPT } from "@/shared/lib/photo/limits";
 import { preparePhoto, uploadToSignedUrl } from "@/shared/lib/photo/prepare-photo";
@@ -25,6 +27,9 @@ export function ApplicationPhotos({
   error?: string;
 }) {
   const t = useTranslations("VendorApplication.form");
+  const tOffline = useTranslations("Offline");
+  // Photos go straight to storage, outside what Next.js retries: nothing to pick until the network is back.
+  const offline = useIsOffline();
   const input = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState(defaultPhotos);
   const [uploading, setUploading] = useState(0);
@@ -116,9 +121,10 @@ export function ApplicationPhotos({
           <li>
             <button
               type="button"
+              disabled={offline}
               onClick={() => input.current?.click()}
               className={cn(
-                "flex aspect-[4/5] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border px-3 text-center text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground",
+                "flex aspect-[4/5] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border px-3 text-center text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
                 error && "border-destructive",
               )}
             >
@@ -149,6 +155,7 @@ export function ApplicationPhotos({
         </p>
       )}
       {error && <p className="text-xs text-destructive">{error}</p>}
+      <OfflineNote>{tOffline("photosNeedNetwork")}</OfflineNote>
     </div>
   );
 }

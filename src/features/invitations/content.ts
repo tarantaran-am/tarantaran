@@ -83,6 +83,100 @@ export const EMPTY_DRAFT: InvitationDraft = {
   rsvpDeadline: "",
 };
 
+// The draft's shape without its rules, for checking drafts that come back from a browser only to be
+// compared (the base of an edit, see saveDecision): a stored invitation may no longer pass the rules,
+// e.g. once its date is in the past.
+export const draftShapeSchema = z.object({
+  template: z.string().max(20),
+  language: z.string().max(5),
+  partnerOne: z.string().max(200),
+  partnerTwo: z.string().max(200),
+  date: z.string().max(20),
+  time: z.string().max(10),
+  venueName: z.string().max(400),
+  venueAddress: z.string().max(800).optional(),
+  mapUrl: z.string().max(2000).optional(),
+  schedule: z.array(z.object({ time: z.string().max(10), title: z.string().max(400) })).max(50),
+  dressCode: z.string().max(1000).optional(),
+  message: z.string().max(3000).optional(),
+  rsvpDeadline: z.string().max(20).optional(),
+});
+
+export type DraftShape = z.infer<typeof draftShapeSchema>;
+
+// The form as it would show a stored invitation.
+export function draftFromInvitation(invitation: {
+  template: InvitationTemplateName;
+  language: string;
+  partnerOne: string;
+  partnerTwo: string;
+  startsAt: Date;
+  venueName: string;
+  venueAddress: string | null;
+  mapUrl: string | null;
+  schedule: unknown;
+  dressCode: string | null;
+  message: string | null;
+  rsvpDeadline: Date | null;
+}): InvitationDraft {
+  return {
+    template: invitation.template,
+    language: invitation.language as InvitationLanguage,
+    partnerOne: invitation.partnerOne,
+    partnerTwo: invitation.partnerTwo,
+    ...splitStartsAt(invitation.startsAt),
+    venueName: invitation.venueName,
+    venueAddress: invitation.venueAddress ?? "",
+    mapUrl: invitation.mapUrl ?? "",
+    schedule: invitation.schedule as { time: string; title: string }[],
+    dressCode: invitation.dressCode ?? "",
+    message: invitation.message ?? "",
+    rsvpDeadline: invitation.rsvpDeadline?.toISOString().slice(0, 10) ?? "",
+  };
+}
+
+// Two drafts that save the same invitation, whatever spaces around the text and empty optional fields.
+export function sameDraft(a: DraftShape, b: DraftShape): boolean {
+  return canonical(a) === canonical(b);
+}
+
+function canonical(draft: DraftShape): string {
+  const trim = (value: string | undefined) => (value ?? "").trim();
+  return JSON.stringify([
+    draft.template,
+    draft.language,
+    trim(draft.partnerOne),
+    trim(draft.partnerTwo),
+    draft.date,
+    draft.time,
+    trim(draft.venueName),
+    trim(draft.venueAddress),
+    trim(draft.mapUrl),
+    draft.schedule.map((item) => [item.time, trim(item.title)]),
+    trim(draft.dressCode),
+    trim(draft.message),
+    draft.rsvpDeadline ?? "",
+  ]);
+}
+
+// What saving `draft`, edited from `base`, does to the invitation as the server has it now. Edits
+// overwrite it only if nobody changed it since `base` (another device, another tab, a save that waited
+// offline): otherwise the couple chooses, nothing is lost silently. The same edits arriving twice (a
+// queued save sent again after its answer got lost) change nothing the second time. Without a base
+// (`force`, or a save that does not know one) the last save wins, as before.
+export type SaveDecision = "write" | "unchanged" | "conflict";
+
+export function saveDecision(
+  server: DraftShape,
+  draft: DraftShape,
+  base: DraftShape | undefined,
+  force = false,
+): SaveDecision {
+  if (sameDraft(server, draft)) return "unchanged";
+  if (force || !base || sameDraft(server, base)) return "write";
+  return "conflict";
+}
+
 // The fields that failed, so the builder can mark them.
 export function invalidFields(draft: InvitationDraft): InvitationField[] {
   const parsed = invitationContentSchema.safeParse(draft);

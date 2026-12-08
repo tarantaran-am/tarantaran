@@ -12,6 +12,17 @@ import {
 import { useTranslations } from "next-intl";
 import { Plus, X } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
+import { OfflineNote } from "@/shared/components/OfflineNote";
+import { useIsOffline } from "@/shared/lib/offline-state";
+import {
+  discardOp,
+  enqueue,
+  getOutbox,
+  isOutboxReady,
+  refreshOutbox,
+  retryOp,
+  subscribeOutbox,
+} from "@/shared/lib/outbox";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { DateInput } from "@/shared/components/ui/date-input";
@@ -23,6 +34,7 @@ import {
   INVITATION_TEMPLATES,
   MAX_SCHEDULE_ITEMS,
   invalidFields,
+  sameDraft,
   type InvitationDraft,
   type InvitationField,
 } from "./content";
@@ -30,10 +42,14 @@ import { AfterPublish } from "./AfterPublish";
 import { InvitationPage } from "./InvitationPage";
 import {
   clearLocalDraft,
+  clearLocalEdit,
   markPublishAfterSignIn,
   readLocalDraft,
+  readLocalEdit,
   wantsPublishAfterSignIn,
   writeLocalDraft,
+  writeLocalEdit,
+  type LocalEdit,
 } from "./local-draft";
 import { PhotoField } from "./PhotoField";
 import { PublishedPanel } from "./PublishedPanel";
@@ -58,8 +74,12 @@ type Props = {
 
 const subscribeNothing = () => () => {};
 
+// What a queued save carries to /api/outbox.
+type QueuedSave = { invitationId: string; draft: InvitationDraft; base: InvitationDraft };
+
 // A new invitation starts from the browser's draft, which only exists in the browser: render once
-// mounted rather than hydrate a form the server filled differently.
+// mounted rather than hydrate a form the server filled differently. So do the unsaved edits of a saved
+// one, kept in the browser as they are typed.
 export function InvitationBuilder(props: Props) {
   const mounted = useSyncExternalStore(
     subscribeNothing,
@@ -67,44 +87,132 @@ export function InvitationBuilder(props: Props) {
     () => false,
   );
   if (!mounted) return <div className="min-h-[80svh]" />;
-  return <Builder {...props} initial={props.saved ? props.initial : (readLocalDraft() ?? props.initial)} />;
+  if (props.saved) return <Builder {...props} localEdit={readLocalEdit(props.saved.id)} />;
+  return <Builder {...props} initial={readLocalDraft() ?? props.initial} />;
 }
 
-function Builder({ initial, saved, photoUrl: initialPhoto, signedIn, messagesByLanguage }: Props) {
+// The couple's edits and the invitation as saved elsewhere since they started: they pick one. From the
+// browser's leftover edits on opening ("local"), from a save the server turned down ("save"), or from a
+// save that waited offline and found the invitation changed when it got through ("queue").
+type Conflict = { source: "local" | "save" | "queue"; mine: InvitationDraft; server: InvitationDraft; opId?: string };
+
+type Message = "saved" | "queued" | "invalid" | "limit" | "blocked" | "missing" | "error";
+
+function Builder({
+  initial,
+  saved,
+  photoUrl: initialPhoto,
+  signedIn,
+  messagesByLanguage,
+  localEdit,
+}: Props & { localEdit?: LocalEdit | null }) {
   const t = useTranslations("Invitations");
   const router = useRouter();
-  const [draft, setDraft] = useState(initial);
+  // Edits left from an earlier visit: back in the form if the invitation is still as they started
+  // from, a choice if it changed since.
+  const leftover = localEdit && !sameDraft(localEdit.draft, initial) ? localEdit : null;
+  const restorable = leftover !== null && sameDraft(leftover.base, initial);
+  const [draft, setDraft] = useState(restorable ? leftover.draft : initial);
+  // The invitation as the server has it, as far as this page knows: what edits are made on top of.
+  const [serverDraft, setServerDraft] = useState(initial);
+  const [restored, setRestored] = useState(restorable);
+  const [conflict, setConflict] = useState<Conflict | null>(
+    leftover && !restorable ? { source: "local", mine: leftover.draft, server: initial } : null,
+  );
   const [photoUrl, setPhotoUrl] = useState(initialPhoto);
   const [invalid, setInvalid] = useState<InvitationField[]>([]);
-  const [message, setMessage] = useState<"saved" | "invalid" | "limit" | "blocked" | "error" | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const [liveSlug, setLiveSlug] = useState(saved?.isPublished ? saved.slug : null);
   const [tab, setTab] = useState<"editor" | "preview">("editor");
   const [pending, startTransition] = useTransition();
+  const offline = useIsOffline();
 
-  // A guest's draft is kept in the browser as they type; a saved invitation lives in the database.
+  // A guest's draft is kept in the browser as they type; a saved invitation's edits too, until saved.
+  // Not while leftover edits wait for the couple's choice: the form shows the other version meanwhile.
   useEffect(() => {
     if (!saved) writeLocalDraft(draft);
-  }, [draft, saved]);
+    else if (conflict?.source === "local") return;
+    else if (sameDraft(draft, serverDraft)) clearLocalEdit(saved.id);
+    else writeLocalEdit(saved.id, { draft, base: serverDraft });
+  }, [draft, serverDraft, saved, conflict]);
+
+  // What became of a save that waited for the connection (src/shared/lib/outbox.ts), also one queued
+  // on an earlier visit.
+  const onQueueChange = useEffectEvent(() => {
+    if (!saved) return;
+    for (const op of getOutbox()) {
+      if (op.type !== "invitation") continue;
+      const { invitationId, draft: sent } = op.payload as QueuedSave;
+      if (invitationId !== saved.id) continue;
+      if (op.status === "pending" || op.status === "auth") {
+        setMessage("queued");
+        setConflict((current) => (current?.opId === op.id ? null : current));
+        continue;
+      }
+      if (op.status === "conflict") {
+        setConflict({ source: "queue", opId: op.id, mine: sent, server: op.result?.server as InvitationDraft });
+        continue;
+      }
+      if (op.status === "sent") {
+        setServerDraft(sent);
+        setMessage("saved");
+      } else if (op.status === "rejected" && op.result?.status === "invalid") {
+        setInvalid((op.result.invalid as InvitationField[] | undefined) ?? []);
+        setMessage("invalid");
+      } else {
+        setMessage(op.result?.status === "missing" ? "missing" : "error");
+      }
+      void discardOp(op.id);
+    }
+  });
+  useEffect(() => {
+    const unsubscribe = subscribeOutbox(onQueueChange);
+    void refreshOutbox();
+    return unsubscribe;
+  }, []);
 
   const set = <K extends keyof InvitationDraft>(key: K, value: InvitationDraft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
     setMessage(null);
+    setRestored(false);
   };
 
-  async function save(): Promise<string | null> {
-    const result = await saveInvitation(saved?.id ?? null, draft);
+  async function save(base?: InvitationDraft): Promise<string | null> {
+    const sent = draft;
+    const result = await saveInvitation(saved?.id ?? null, sent, saved ? (base ?? serverDraft) : undefined);
     if ("error" in result) {
+      if (result.error === "conflict") {
+        setConflict({ source: "save", mine: sent, server: result.server });
+        return null;
+      }
       setInvalid(result.error === "invalid" ? result.invalid : []);
       setMessage(result.error);
       return null;
     }
     setInvalid([]);
+    if (saved) setServerDraft(sent);
     return result.id;
   }
 
-  function handleSave() {
+  // Saves now, or, without a connection, hands the save to the send queue: it goes once the connection
+  // is back, also if the page is closed by then. `base` overrides what the edits count as made on top of.
+  function handleSave(base?: InvitationDraft) {
+    setRestored(false);
+    if (saved && offline && isOutboxReady()) {
+      const bad = invalidFields(draft);
+      setInvalid(bad);
+      if (bad.length > 0) {
+        setMessage("invalid");
+        return;
+      }
+      const payload: QueuedSave = { invitationId: saved.id, draft, base: base ?? serverDraft };
+      void enqueue({ id: crypto.randomUUID(), type: "invitation", key: `invitation:${saved.id}`, payload }).then((ok) =>
+        setMessage(ok ? "queued" : "error"),
+      );
+      return;
+    }
     startTransition(async () => {
-      const id = await save();
+      const id = await save(base);
       if (!id) return;
       setMessage("saved");
       if (!saved) {
@@ -112,6 +220,24 @@ function Builder({ initial, saved, photoUrl: initialPhoto, signedIn, messagesByL
         router.replace(`/invitations/${id}`);
       }
     });
+  }
+
+  function keepMine(choice: Conflict) {
+    setConflict(null);
+    setDraft(choice.mine);
+    setServerDraft(choice.server);
+    // Their edits on top of the version they have now seen; sent again unless they only came back.
+    if (choice.opId) void retryOp(choice.opId, { draft: choice.mine, base: choice.server });
+    else if (choice.source === "save") handleSave(choice.server);
+  }
+
+  function takeServer(choice: Conflict) {
+    setConflict(null);
+    setDraft(choice.server);
+    setServerDraft(choice.server);
+    setMessage(null);
+    if (saved) clearLocalEdit(saved.id);
+    if (choice.opId) void discardOp(choice.opId);
   }
 
   function handlePublish() {
@@ -419,24 +545,68 @@ function Builder({ initial, saved, photoUrl: initialPhoto, signedIn, messagesByL
         )}
 
         <div className="sticky bottom-0 -mx-6 flex flex-col gap-3 border-t border-border bg-background/95 px-6 py-4 backdrop-blur md:mx-0 md:rounded-[20px] md:border">
-          {message && message !== "saved" && (
-            <p role="alert" className="text-sm text-destructive">
-              {t(`errors.${message}`)}
+          {conflict && (
+            <div role="alert" className="flex flex-col gap-3 rounded-2xl bg-muted/60 p-4 text-sm">
+              <p className="text-foreground">{t(conflict.source === "local" ? "conflict.local" : "conflict.server")}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" onClick={() => keepMine(conflict)}>
+                  {t("conflict.keepMine")}
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => takeServer(conflict)}>
+                  {t("conflict.takeServer")}
+                </Button>
+              </div>
+            </div>
+          )}
+          {restored && (
+            <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <span>{t("restored")}</span>
+              <button
+                type="button"
+                onClick={() => takeServer({ source: "local", mine: draft, server: serverDraft })}
+                className="underline underline-offset-4"
+              >
+                {t("restoredUndo")}
+              </button>
+            </div>
+          )}
+          {message === "queued" ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t("queued")}
             </p>
+          ) : (
+            message &&
+            message !== "saved" && (
+              <p role="alert" className="text-sm text-destructive">
+                {t(`errors.${message}`)}
+              </p>
+            )
           )}
           {!signedIn && <p className="text-[13px] text-muted-foreground">{t("signInToPublish")}</p>}
           <div className="flex flex-wrap items-center gap-2">
             {signedIn && (
-              <Button type="button" variant="outline" size="lg" disabled={pending} onClick={handleSave}>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                // A new invitation can only be created online; until then it lives in this browser.
+                disabled={pending || (!saved && offline)}
+                onClick={() => handleSave()}
+              >
                 {pending ? t("saving") : message === "saved" ? t("saved") : t("save")}
               </Button>
             )}
             {liveSlug ? (
-              <Button type="button" variant="ghost" size="lg" disabled={pending} onClick={handleUnpublish}>
+              <Button type="button" variant="ghost" size="lg" disabled={pending || offline} onClick={handleUnpublish}>
                 {t("unpublish")}
               </Button>
             ) : (
-              <Button type="button" size="lg" disabled={pending || saved?.isBlocked} onClick={handlePublish}>
+              <Button
+                type="button"
+                size="lg"
+                disabled={pending || saved?.isBlocked || (signedIn && offline)}
+                onClick={handlePublish}
+              >
                 {pending ? t("publishing") : signedIn ? t("publish") : t("signInAndPublish")}
               </Button>
             )}
@@ -450,6 +620,7 @@ function Builder({ initial, saved, photoUrl: initialPhoto, signedIn, messagesByL
             )}
           </div>
           {!saved && <p className="text-xs text-muted-foreground">{t("localSaved")}</p>}
+          {signedIn && <OfflineNote>{t(saved ? "offlineSaved" : "offlineNew")}</OfflineNote>}
         </div>
       </div>
 

@@ -4,6 +4,7 @@ import { locale as localeParam } from "next/root-params";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { Analytics } from "@vercel/analytics/next";
 import { getTranslations } from "next-intl/server";
+import { offlineLabels } from "@/shared/lib/offline-labels";
 import "../globals.css";
 import { routing } from "@/i18n/routing";
 import { fontVariables } from "@/app/fonts";
@@ -11,6 +12,7 @@ import { isProductionDeployment } from "@/shared/config/deployment";
 import { SITE_URL, localizedOpenGraph } from "@/shared/config/seo";
 import { Header } from "@/shared/components/Header";
 import { Footer } from "@/shared/components/Footer";
+import { OfflineSupport } from "@/shared/components/OfflineSupport";
 import { cn } from "cn";
 
 export const revalidate = 3600;
@@ -52,6 +54,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
           <main className="flex-1">{children}</main>
           <Footer />
         </NextIntlClientProvider>
+        <OfflineSupport labels={await offlineLabels(locale)} />
         {/* Cookieless page view stats in Vercel; only production, so previews and local runs don't count. */}
         {isProductionDeployment && <Analytics />}
       </body>

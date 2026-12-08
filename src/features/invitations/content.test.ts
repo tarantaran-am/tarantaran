@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_DRAFT, invalidFields, isMapUrl, splitStartsAt, startsAt } from "./content";
+import { EMPTY_DRAFT, invalidFields, isMapUrl, sameDraft, saveDecision, splitStartsAt, startsAt } from "./content";
 
 describe("isMapUrl", () => {
   it("accepts Google and Yandex Maps links", () => {
@@ -52,5 +52,37 @@ describe("startsAt", () => {
     const value = startsAt({ date: "2027-06-12", time: "16:30" });
     expect(value.toISOString()).toBe("2027-06-12T12:30:00.000Z");
     expect(splitStartsAt(value)).toEqual({ date: "2027-06-12", time: "16:30" });
+  });
+});
+
+describe("saveDecision", () => {
+  const server = { ...EMPTY_DRAFT, partnerOne: "Aram", partnerTwo: "Lilit", date: "2027-06-12", venueName: "Hall" };
+  const base = server;
+  const edited = { ...server, venueName: "Garden" };
+
+  it("writes edits made on top of what the server has", () => {
+    expect(saveDecision(server, edited, base)).toBe("write");
+  });
+
+  it("does nothing when the same edits arrive again", () => {
+    expect(saveDecision(edited, edited, base)).toBe("unchanged");
+  });
+
+  it("stops when the invitation changed elsewhere since the edits started", () => {
+    const elsewhere = { ...server, message: "See you there" };
+    expect(saveDecision(elsewhere, edited, base)).toBe("conflict");
+  });
+
+  it("lets the couple's choice, or a save without a base, win", () => {
+    const elsewhere = { ...server, message: "See you there" };
+    expect(saveDecision(elsewhere, edited, base, true)).toBe("write");
+    expect(saveDecision(elsewhere, edited, undefined)).toBe("write");
+  });
+
+  it("ignores spaces around the text and empty optional fields", () => {
+    expect(sameDraft({ ...server, venueName: " Hall  ", dressCode: "" }, { ...server, dressCode: undefined })).toBe(
+      true,
+    );
+    expect(sameDraft(server, { ...server, schedule: [{ time: "16:00", title: "Ceremony" }] })).toBe(false);
   });
 });

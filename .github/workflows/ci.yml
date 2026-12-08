@@ -71,6 +71,9 @@ jobs:
       # Also proves every migration applies to an empty database.
       - run: npx prisma migrate deploy
 
+      # The published invitation e2e/offline.spec.ts opens.
+      - run: npx prisma db execute --file e2e/seed.sql
+
       - name: Resolve Playwright version
         id: pw
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"

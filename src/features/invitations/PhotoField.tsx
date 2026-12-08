@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { OfflineNote } from "@/shared/components/OfflineNote";
+import { useIsOffline } from "@/shared/lib/offline-state";
 import { Button } from "@/shared/components/ui/button";
 import { PHOTO_ACCEPT } from "@/shared/lib/photo/limits";
 import { preparePhoto, uploadToSignedUrl } from "@/shared/lib/photo/prepare-photo";
@@ -19,6 +21,9 @@ export function PhotoField({
   onChange: (photoUrl: string | undefined) => void;
 }) {
   const t = useTranslations("Invitations");
+  const tOffline = useTranslations("Offline");
+  // The photo goes straight to storage, outside what Next.js retries: nothing to pick until the network is back.
+  const offline = useIsOffline();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -57,7 +62,7 @@ export function PhotoField({
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={busy} onClick={() => input.current?.click()}>
+        <Button type="button" variant="outline" disabled={busy || offline} onClick={() => input.current?.click()}>
           {busy ? t("uploading") : photoUrl ? t("replace") : t("upload")}
         </Button>
         {photoUrl && (
@@ -81,6 +86,7 @@ export function PhotoField({
           {t("photoError")}
         </p>
       )}
+      <OfflineNote>{tOffline("photosNeedNetwork")}</OfflineNote>
     </div>
   );
 }

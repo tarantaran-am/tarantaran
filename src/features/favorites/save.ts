@@ -11,6 +11,10 @@ export async function saveFavorite(accountId: string, vendorId: string): Promise
   await prisma.favorite.createMany({ data: [{ accountId, vendorId }], skipDuplicates: true });
 }
 
+export async function removeFavoriteRow(accountId: string, vendorId: string): Promise<void> {
+  await prisma.favorite.deleteMany({ where: { accountId, vendorId } });
+}
+
 // Right after signing in with an account: saves the heart pressed before it, if any, and returns the
 // page to go back to. Only couples keep favorites; for a vendor the heart is just dropped.
 export async function savePendingFavorite(accountId: string, role: AccountRole): Promise<string | null> {

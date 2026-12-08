@@ -4,10 +4,12 @@ import { useTranslations } from "next-intl";
 import { Heart } from "lucide-react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useAuthHint } from "@/shared/lib/use-auth-hint";
+import { useIsOffline } from "@/shared/lib/offline-state";
+import { enqueue, isOutboxReady } from "@/shared/lib/outbox";
 import { cn } from "cn";
 import { addFavorite, removeFavorite } from "./actions";
 import { rememberPendingFavorite } from "./pending";
-import { markFavorite, useFavoriteIds } from "./store";
+import { holdFavorite, pressFavorite, useFavoriteIds } from "./store";
 
 // Couples save at once; guests sign in first and the vendor is saved on the way back.
 // Vendors keep no favorites, so they get no heart.
@@ -18,6 +20,7 @@ export function FavoriteButton({ vendorId, className }: { vendorId: string; clas
   const auth = useAuthHint();
   const ids = useFavoriteIds(auth === "couple");
   const saved = ids?.has(vendorId) ?? false;
+  const offline = useIsOffline();
 
   if (auth === "vendor") return null;
 
@@ -28,8 +31,21 @@ export function FavoriteButton({ vendorId, className }: { vendorId: string; clas
       router.push("/login");
       return;
     }
-    markFavorite(vendorId, !saved);
-    (saved ? removeFavorite : addFavorite)(vendorId).catch(() => markFavorite(vendorId, saved));
+    const send = () => pressFavorite(vendorId, !saved, (saved ? removeFavorite : addFavorite)(vendorId));
+    if (offline && isOutboxReady()) {
+      // Waits on the device and goes once the connection is back; a newer press replaces it (`key`).
+      const queued = enqueue({
+        id: crypto.randomUUID(),
+        type: "favorite",
+        key: `favorite:${vendorId}`,
+        payload: { vendorId, saved: !saved },
+      });
+      holdFavorite(vendorId, !saved, queued);
+      // The worker did not take it: send it the usual way, which Next.js retries once back online.
+      void queued.then((ok) => ok || send());
+      return;
+    }
+    send();
   }
 
   return (

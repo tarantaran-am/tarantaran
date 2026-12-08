@@ -111,7 +111,9 @@
     "mentionUsHint": "Mention you found them on Taran Taran — many vendors offer a discount for it.",
     "submitted": {
       "title": "Message sent",
-      "desc": "The vendor will receive it and get in touch with you shortly."
+      "desc": "The vendor will receive it and get in touch with you shortly.",
+      "queuedTitle": "Message saved",
+      "queuedDesc": "You're offline right now. We'll send your message to the vendor as soon as you're back online — you can close this page."
     },
     "form": {
       "open": "Send a request",
@@ -387,6 +389,37 @@
     "description": "We're already aware of this. Try refreshing the page.",
     "retry": "Try again",
     "home": "Go home"
+  },
+  "Offline": {
+    "eyebrow": "Offline",
+    "title": "No internet connection",
+    "description": "This page isn't saved on your device yet. Pages, articles and invitations you've opened before still work without a connection.",
+    "retry": "Try again",
+    "home": "Go home",
+    "savedTitle": "Available without internet",
+    "savedEmpty": "Nothing is saved on this device yet.",
+    "savedAt": "Saved {age}",
+    "savedInvitation": "Invitation",
+    "banner": "You're offline. Showing saved content — it will refresh once you're back online.",
+    "updateAvailable": "A new version of the site is available",
+    "update": "Update",
+    "invitationSaving": "Saving the invitation so it opens without internet…",
+    "invitationSaved": "Saved on this device — the invitation opens even without internet",
+    "addToHomeScreen": "Add to Home Screen",
+    "iosInstallHint": "In Safari, tap Share, then “Add to Home Screen”.",
+    "bannerCached": "You're offline. Showing a copy saved {age}.",
+    "cachedCopy": "Showing a saved copy from {age}.",
+    "reload": "Refresh",
+    "formQueued": "You're offline. We'll send it once you're back online — keep this page open.",
+    "photosNeedNetwork": "You're offline: photos can be uploaded once you're back online.",
+    "formQueuedDevice": "You're offline. Your message is kept on this device and sent by itself once you're back online.",
+    "outboxAuth": "Sign in to send the changes you made while offline.",
+    "signIn": "Sign in",
+    "outboxFailed": "Some of what you did while offline couldn't be sent.",
+    "outboxRetry": "Try again",
+    "outboxDismiss": "Dismiss",
+    "outboxConflict": "Your invitation was changed on another device while your edits were waiting to be sent. Open it to choose a version.",
+    "outboxOpen": "Open"
   },
   "Breadcrumbs": {
     "home": "Home",
@@ -734,6 +767,7 @@
       "comment": "Wishes or a question (optional)",
       "submit": "Send reply",
       "sending": "Sending…",
+      "offline": "You're offline. We'll send it once you're back online — keep this page open.",
       "thanks": "Thank you! We've got your reply.",
       "another": "Reply for another guest",
       "closed": "Replies are closed.",
@@ -741,7 +775,11 @@
         "invalid": "Please enter your name and choose an answer.",
         "limited": "Too many replies from this device. Please try later.",
         "error": "Couldn't send your reply. Please try again."
-      }
+      },
+      "offlineQueued": "You're offline. Your reply is kept on this device and sent by itself once you're back online.",
+      "queued": "Your reply is saved on this device. We'll send it as soon as you're back online — you can close this page.",
+      "waiting": "Still waiting to be sent: {count}",
+      "retry": "Send again"
     },
     "past": "Thank you for being with us!",
     "madeWith": "Invitation made on tarantaran.am",
@@ -815,7 +853,8 @@
       "invalid": "Please check the highlighted fields.",
       "limit": "You can keep up to 5 invitations. Delete some in your account.",
       "blocked": "This invitation was taken down by an administrator.",
-      "error": "Something went wrong. Please try again."
+      "error": "Something went wrong. Please try again.",
+      "missing": "The invitation wasn't found: it may have been deleted."
     },
     "published": {
       "title": "Your invitation is live",
@@ -868,6 +907,17 @@
       "cancel": "Cancel",
       "deleting": "Deleting…",
       "close": "Close"
+    },
+    "queued": "Saved on this device. We'll send it as soon as you're back online.",
+    "restored": "We brought back the edits you hadn't saved.",
+    "restoredUndo": "Show the saved version",
+    "offlineSaved": "You're offline: edits are kept on this device. Publishing and unpublishing wait until you're back online.",
+    "offlineNew": "You're offline: the draft is kept in this browser. You can save it to your account and publish once you're back online.",
+    "conflict": {
+      "local": "This device has edits you didn't save, but the invitation has been changed elsewhere since.",
+      "server": "While you were editing, the invitation was saved on another device or in another tab.",
+      "keepMine": "Keep my edits",
+      "takeServer": "Use the saved version"
     }
   },
   "Favorites": {

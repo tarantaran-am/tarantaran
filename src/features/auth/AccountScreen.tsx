@@ -9,6 +9,7 @@ import { LocalDraftNotice } from "@/features/invitations/LocalDraftNotice";
 import { FavoritesPanel } from "@/features/favorites/FavoritesPanel";
 import { ApplicationPanel } from "@/features/vendor-application/ApplicationPanel";
 import { initials } from "./initials";
+import { SignOutForm } from "./SignOutForm";
 
 export async function AccountScreen({ account }: { account: Account }) {
   const [t, format, locale] = await Promise.all([getTranslations("Auth"), getFormatter(), getLocale()]);
@@ -33,13 +34,12 @@ export async function AccountScreen({ account }: { account: Account }) {
             <p className="mt-2 text-sm text-muted-foreground">{t("account.memberSince", { date: memberSince })}</p>
           </div>
 
-          <form method="post" action="/api/auth/signout" className="sm:ml-auto sm:shrink-0">
-            <input type="hidden" name="locale" value={locale} />
+          <SignOutForm locale={locale} className="sm:ml-auto sm:shrink-0">
             <Button type="submit" variant="outline" size="lg" className="w-full gap-2 sm:w-auto">
               <LogOut />
               {t("account.signOut")}
             </Button>
-          </form>
+          </SignOutForm>
         </header>
 
         <div className="flex flex-col gap-10 pt-10 md:pt-12">

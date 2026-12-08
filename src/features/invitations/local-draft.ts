@@ -42,3 +42,40 @@ export function wantsPublishAfterSignIn(): boolean {
     return false;
   }
 }
+
+// Edits to a saved invitation, kept as they are typed until they are saved: a reload, a closed tab or
+// a lost connection loses nothing. `base` is the invitation as it was when they started, so the
+// builder can tell whether it changed elsewhere since (see saveDecision).
+const EDIT_PREFIX = "tt_invitation_edit:";
+
+export type LocalEdit = { draft: InvitationDraft; base: InvitationDraft };
+
+export function readLocalEdit(id: string): LocalEdit | null {
+  try {
+    const raw = localStorage.getItem(EDIT_PREFIX + id);
+    const edit = raw ? (JSON.parse(raw) as Partial<LocalEdit>) : null;
+    if (!edit?.draft || !edit.base) return null;
+    return { draft: { ...EMPTY_DRAFT, ...edit.draft }, base: { ...EMPTY_DRAFT, ...edit.base } };
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocalEdit(id: string, edit: LocalEdit): void {
+  try {
+    localStorage.setItem(EDIT_PREFIX + id, JSON.stringify(edit));
+  } catch {}
+}
+
+export function clearLocalEdit(id: string): void {
+  try {
+    localStorage.removeItem(EDIT_PREFIX + id);
+  } catch {}
+}
+
+// On signing out: the next person at this browser must not find them.
+export function clearLocalEdits(): void {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(EDIT_PREFIX)) localStorage.removeItem(key);
+  } catch {}
+}

@@ -2,6 +2,7 @@
 
 import { useActionState, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { OfflineNote } from "@/shared/components/OfflineNote";
 import { FormSelect } from "@/shared/components/FormSelect";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -33,6 +34,7 @@ export function ApplicationForm({
 }) {
   const t = useTranslations("VendorApplication.form");
   const tCategory = useTranslations("Category");
+  const tOffline = useTranslations("Offline");
   const [state, formAction, pending] = useActionState(submitApplication, INITIAL_STATE);
   const values = "values" in state ? state.values : initialValues;
   const invalid = (field: ApplicationField) => state.status === "invalid" && state.invalid.includes(field);
@@ -146,6 +148,7 @@ export function ApplicationForm({
           {state.status === "error" && <span className="text-destructive">{t("errors.generic")}</span>}
         </p>
       </div>
+      <OfflineNote className="-mt-5 text-muted-foreground">{tOffline("formQueued")}</OfflineNote>
     </form>
   );
 }

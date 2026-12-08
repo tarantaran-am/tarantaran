@@ -1,6 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { OfflineNote } from "@/shared/components/OfflineNote";
+import { useIsOffline } from "@/shared/lib/offline-state";
+import { enqueue, isOutboxReady, useOutboxReady } from "@/shared/lib/outbox";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@base-ui/react/dialog";
 import { ChevronDown } from "lucide-react";
@@ -24,10 +27,14 @@ import {
   phonePlaceholder,
 } from "@/shared/lib/phone";
 import { MESSAGE_MAX_LENGTH, eventDateBounds } from "@/features/vendor/lead-limits";
-import { submitLead, type LeadField, type LeadFormState } from "@/features/vendor/lead-action";
+import { submitLead, type LeadFormState } from "@/features/vendor/lead-action";
+import { checkLead, leadValuesFrom, type LeadField } from "@/features/vendor/lead-form";
 import { cn } from "cn";
 
 const INITIAL_STATE: LeadFormState = { status: "idle" };
+
+// Without a connection the request is checked here and waits on the device (src/shared/lib/outbox.ts).
+type ShownState = LeadFormState | { status: "queued" };
 
 // Remembered so a second request, to another vendor, doesn't ask for the same details again.
 const SAVED_CONTACT_KEY = "tarantaran:lead-contact";
@@ -77,17 +84,51 @@ export function LeadDialog({ vendorId, vendorName }: { vendorId: string; vendorN
 
 function LeadForm({ vendorId, vendorName }: { vendorId: string; vendorName: string }) {
   const t = useTranslations("LeadActions");
+  const tOffline = useTranslations("Offline");
   const locale = useLocale();
-  const [state, formAction, pending] = useActionState(submitLead.bind(null, vendorId, locale), INITIAL_STATE);
+  const [actionState, formAction, pending] = useActionState(submitLead.bind(null, vendorId, locale), INITIAL_STATE);
   // The form only mounts in the open dialog, on the client, so reading storage here is safe.
   const [saved] = useState(readSavedContact);
+  const offline = useIsOffline();
+  const outboxReady = useOutboxReady();
+  const requestId = useRef<HTMLInputElement>(null);
+  // What the device decided without the server: the answer of the last action otherwise.
+  const [local, setLocal] = useState<{ for: LeadFormState; state: ShownState } | null>(null);
+  const state: ShownState = local?.for === actionState ? local.state : actionState;
 
-  if (state.status === "success") {
+  function submit(event: FormEvent<HTMLFormElement>) {
+    saveContact(event);
+    // Made in the browser, so a request that reaches the server twice is saved, and sent, once. The
+    // form remounts after each answer, which clears it for the next one.
+    if (requestId.current && !requestId.current.value) requestId.current.value = crypto.randomUUID();
+    if (!offline || !isOutboxReady()) return;
+
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    if (data.get("company")) return;
+    const values = leadValuesFrom(data);
+    const checked = checkLead(values);
+    if ("invalid" in checked) {
+      setLocal({ for: actionState, state: { status: "invalid", values, invalid: checked.invalid } });
+      return;
+    }
+    const id = String(data.get("requestId"));
+    void enqueue({ id, type: "lead", payload: { vendorId, locale, values } }).then((ok) => {
+      if (ok) setLocal({ for: actionState, state: { status: "queued" } });
+      // The worker did not take it: send it the usual way, which Next.js retries once back online.
+      else startTransition(() => formAction(data));
+    });
+  }
+
+  if (state.status === "success" || state.status === "queued") {
+    const queued = state.status === "queued";
     return (
       <div className="pr-6">
-        <Dialog.Title className="mb-3 font-serif text-2xl text-foreground">{t("submitted.title")}</Dialog.Title>
+        <Dialog.Title className="mb-3 font-serif text-2xl text-foreground">
+          {queued ? t("submitted.queuedTitle") : t("submitted.title")}
+        </Dialog.Title>
         <Dialog.Description className="mb-8 text-sm leading-relaxed text-muted-foreground">
-          {t("submitted.desc")}
+          {queued ? t("submitted.queuedDesc") : t("submitted.desc")}
         </Dialog.Description>
         <Dialog.Close autoFocus className={cn(buttonVariants({ size: "lg" }), "w-full")}>
           {t("close")}
@@ -102,8 +143,9 @@ function LeadForm({ vendorId, vendorName }: { vendorId: string; vendorName: stri
 
   return (
     // Base UI inputs don't accept a new defaultValue, so the form remounts with the returned values instead.
-    <form key={JSON.stringify(values ?? {})} action={formAction} onSubmit={saveContact} className="flex flex-col gap-5">
+    <form key={JSON.stringify(values ?? {})} action={formAction} onSubmit={submit} className="flex flex-col gap-5">
       <ModalHeader title={t("form.open")} description={vendorName} />
+      <input ref={requestId} type="hidden" name="requestId" defaultValue="" />
 
       <Field
         label={t("form.eventDate")}
@@ -180,6 +222,9 @@ function LeadForm({ vendorId, vendorName }: { vendorId: string; vendorName: stri
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? t("form.submitting") : t("form.submit")}
       </Button>
+      <OfflineNote className="-mt-2 text-muted-foreground">
+        {tOffline(outboxReady ? "formQueuedDevice" : "formQueued")}
+      </OfflineNote>
 
       <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
         {t.rich("form.consent", {

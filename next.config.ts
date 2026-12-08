@@ -7,6 +7,10 @@ import { BACKDROP_QUALITY, DEFAULT_QUALITY } from "./src/shared/config/images";
 
 const isDevServer = process.env.NODE_ENV === "development";
 
+// Names the build for the service worker (see src/shared/config/offline.ts). On Vercel the commit;
+// elsewhere the build time, so every local build counts as a new release too.
+const appVersion = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? Date.now().toString(36);
+
 const csp = [
   "default-src 'self'",
   // Cloudflare Turnstile guards the "email me a sign-in link" form: its script and its iframe.
@@ -48,8 +52,12 @@ const nextConfig: NextConfig = {
   pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
   reactCompiler: true,
   typedRoutes: true,
+  env: { NEXT_PUBLIC_APP_VERSION: appVersion },
   experimental: {
     globalNotFound: true,
+    // A navigation or Server Action that fails for lack of network waits and retries once it is back,
+    // instead of throwing; useOffline() from next/offline tells the UI.
+    useOffline: true,
   },
   async headers() {
     return [
@@ -58,6 +66,11 @@ const nextConfig: NextConfig = {
         headers: isProductionDeployment
           ? securityHeaders
           : [...securityHeaders, { key: "X-Robots-Tag", value: "noindex" }],
+      },
+      {
+        // The browser must see a new worker as soon as it is deployed, not after a CDN's cache expires.
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
       },
     ];
   },
