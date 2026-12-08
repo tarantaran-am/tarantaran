@@ -51,6 +51,12 @@ jobs:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # Nobody signs in here, but every request that asks who is signed in builds a Supabase client,
+      # which refuses to exist without a URL and a key (/api/favorites answered 500). Signed out, the
+      # client reads only the cookies, so these placeholders never reach the network.
+      SUPABASE_URL: http://localhost:54321
+      SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+      SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
     steps:
       - uses: actions/checkout@v7
 

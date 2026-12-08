@@ -113,6 +113,12 @@ test.describe("invitation", () => {
   });
 
   test("survives a deploy", async ({ page, context }) => {
+    // Chromium hands over to a new worker, even one told to skip waiting, only once the old one has no
+    // request in flight. On the CI runner Next's image optimizer never answered one of the home page's
+    // pictures, which held the old worker forever; this test is about pages and scripts, so pictures
+    // stay out of it.
+    await context.route("**/_next/image**", (route) => route.abort());
+
     await page.goto(INVITATION);
     const names = await page.getByRole("heading", { level: 1 }).textContent();
     await expect(page.locator('footer [role="status"][data-state="saved"]')).toBeVisible({ timeout: 15_000 });
