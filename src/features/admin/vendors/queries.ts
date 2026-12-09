@@ -8,7 +8,8 @@ import { SOCIAL_NETWORKS } from "@/shared/config/social";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import type { VendorFormValues } from "./schema";
 
-export type VendorStatusFilter = "all" | "published" | "hidden";
+// "removal": vendors who asked to be taken off the site; they are hidden too.
+export type VendorStatusFilter = "all" | "published" | "hidden" | "removal";
 
 export type VendorVerificationFilter = "all" | "verified" | "unverified";
 
@@ -28,6 +29,7 @@ const STATUS_WHERE: Record<VendorStatusFilter, Prisma.VendorWhereInput> = {
   all: {},
   published: { isPublished: true },
   hidden: { isPublished: false },
+  removal: { removalRequestedAt: { not: null } },
 };
 
 const VERIFICATION_WHERE: Record<VendorVerificationFilter, Prisma.VendorWhereInput> = {
@@ -77,6 +79,7 @@ export async function listVendors({ query, category, status, verification, messa
       isPublished: true,
       isVerified: true,
       messagedAt: true,
+      removalRequestedAt: true,
       marzes: true,
       claimToken: true,
       application: { select: { account: { select: { email: true } } } },
@@ -123,6 +126,7 @@ export async function getVendorFormValues(id: string): Promise<{ values: VendorF
       marzes: vendor.marzes,
       isPublished: vendor.isPublished,
       isVerified: vendor.isVerified,
+      removalRequested: vendor.removalRequestedAt !== null,
       ...(Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, vendor[network] ?? ""])) as Record<
         (typeof SOCIAL_NETWORKS)[number],
         string

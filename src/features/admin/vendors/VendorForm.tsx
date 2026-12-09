@@ -25,6 +25,7 @@ const EMPTY_VALUES: VendorFormValues = {
   marzes: [],
   isPublished: false,
   isVerified: false,
+  removalRequested: false,
   ...(Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, ""])) as Record<
     (typeof SOCIAL_NETWORKS)[number],
     string
@@ -222,6 +223,21 @@ export function VendorForm({
             Подтверждён
             <span className="block text-xs text-muted-foreground">
               Лично связались и договорились о размещении. На сайте рядом с названием появится галочка.
+            </span>
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-3 text-sm text-foreground">
+          <input
+            type="checkbox"
+            name="removalRequested"
+            defaultChecked={values.removalRequested}
+            className="mt-0.5 size-4 accent-destructive"
+          />
+          <span>
+            Просил удалить профиль
+            <span className="block text-xs text-muted-foreground">
+              Карточка остаётся в базе скрытой и с пометкой, чтобы его случайно не добавили снова. Пока галочка стоит,
+              на сайте карточка не появится.
             </span>
           </span>
         </label>

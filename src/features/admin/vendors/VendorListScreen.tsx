@@ -19,6 +19,7 @@ const STATUS_OPTIONS: { value: VendorStatusFilter; label: string }[] = [
   { value: "all", label: "Все" },
   { value: "published", label: "Опубликованные" },
   { value: "hidden", label: "Скрытые" },
+  { value: "removal", label: "Просили удалить" },
 ];
 
 const VERIFICATION_OPTIONS: { value: VendorVerificationFilter; label: string }[] = [
@@ -125,6 +126,14 @@ export async function VendorListScreen({ filters }: { filters: VendorListFilters
                   <td className="px-5 py-3">
                     <div className="flex gap-1.5">
                       <StatusBadge published={vendor.isPublished} />
+                      {vendor.removalRequestedAt && (
+                        <span
+                          className="inline-flex rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs whitespace-nowrap text-destructive"
+                          title={`Отметили ${vendor.removalRequestedAt.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Yerevan" })}`}
+                        >
+                          Просил удалить
+                        </span>
+                      )}
                       {vendor.isVerified && (
                         <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-xs whitespace-nowrap text-primary">
                           Подтверждён
@@ -133,7 +142,9 @@ export async function VendorListScreen({ filters }: { filters: VendorListFilters
                     </div>
                   </td>
                   <td className="px-5 py-3">
-                    {!vendor.isVerified && <MessagedCheckbox vendorId={vendor.id} messagedAt={vendor.messagedAt} />}
+                    {!vendor.isVerified && !vendor.removalRequestedAt && (
+                      <MessagedCheckbox vendorId={vendor.id} messagedAt={vendor.messagedAt} />
+                    )}
                   </td>
                   <td className="px-5 py-3">
                     {vendor.application ? (

@@ -23,6 +23,7 @@ export type VendorFormValues = Record<(typeof VENDOR_TEXT_FIELDS)[number], strin
   marzes: string[];
   isPublished: boolean;
   isVerified: boolean;
+  removalRequested: boolean;
 };
 
 const optionalText = (max: number) =>
@@ -61,6 +62,7 @@ export const vendorSchema = z.object({
   >),
   isPublished: z.boolean(),
   isVerified: z.boolean(),
+  removalRequested: z.boolean(),
 });
 
 export type VendorField = keyof VendorFormValues;

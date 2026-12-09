@@ -32,6 +32,7 @@ function readForm(formData: FormData): VendorFormValues {
     marzes: formData.getAll("marzes").filter((value): value is string => typeof value === "string"),
     isPublished: formData.get("isPublished") === "on",
     isVerified: formData.get("isVerified") === "on",
+    removalRequested: formData.get("removalRequested") === "on",
   };
 }
 
@@ -50,12 +51,24 @@ export async function saveVendor(
     return { status: "invalid", values, invalid };
   }
 
+  // A vendor who asked to be taken off the site stays hidden: the mark keeps its first date.
+  const { removalRequested, ...fields } = parsed.data;
+  let removalRequestedAt: Date | null = null;
+  if (removalRequested) {
+    const current = vendorId
+      ? await prisma.vendor.findUnique({ where: { id: vendorId }, select: { removalRequestedAt: true } })
+      : null;
+    removalRequestedAt = current?.removalRequestedAt ?? new Date();
+  }
+  const data = { ...fields, isPublished: removalRequested ? false : fields.isPublished, removalRequestedAt };
+  const saved = { ...values, isPublished: data.isPublished };
+
   let id = vendorId;
   try {
     if (id) {
-      await prisma.vendor.update({ where: { id }, data: parsed.data });
+      await prisma.vendor.update({ where: { id }, data });
     } else {
-      id = (await prisma.vendor.create({ data: parsed.data, select: { id: true } })).id;
+      id = (await prisma.vendor.create({ data, select: { id: true } })).id;
     }
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -67,7 +80,7 @@ export async function saveVendor(
 
   refreshPublicPages();
   if (!vendorId) redirect(`/admin/vendors/${id}`);
-  return { status: "saved", values };
+  return { status: "saved", values: saved };
 }
 
 // Removes the vendor for good: photos, contact stats, leads and favorites go with it (cascade),

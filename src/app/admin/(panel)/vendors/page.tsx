@@ -8,7 +8,7 @@ import type {
 
 export const metadata: Metadata = { title: "Подрядчики" };
 
-const STATUSES: VendorStatusFilter[] = ["all", "published", "hidden"];
+const STATUSES: VendorStatusFilter[] = ["all", "published", "hidden", "removal"];
 const VERIFICATIONS: VendorVerificationFilter[] = ["all", "verified", "unverified"];
 const MESSAGED: VendorMessagedFilter[] = ["all", "yes", "no"];
 
