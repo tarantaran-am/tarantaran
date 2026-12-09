@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { buttonVariants } from "@/shared/components/ui/button";
-import { FormSelect } from "@/shared/components/FormSelect";
 import { SITE_URL } from "@/shared/config/seo";
 import { SOCIAL_LABELS, SOCIAL_NETWORKS } from "@/shared/config/social";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
+import { AdminFilters } from "@/features/admin/AdminFilters";
 import { PERIODS, describePeriod, type Period } from "@/features/admin/periods";
 import { CopyButton } from "@/features/admin/CopyButton";
 import { getVendorStats, type VendorStats } from "./queries";
@@ -26,12 +25,7 @@ export async function StatsScreen({ period }: { period: Period }) {
         description={`Сколько раз открывали контакты, переходили по ссылкам и отправляли заявки — ${periodText}.`}
       />
 
-      <form className="mb-6 flex flex-wrap gap-3">
-        <FormSelect name="period" aria-label="Период" defaultValue={period} options={PERIODS} className="w-auto" />
-        <button type="submit" className={buttonVariants({ variant: "outline" })}>
-          Показать
-        </button>
-      </form>
+      <AdminFilters fields={[{ kind: "select", name: "period", label: "Период", options: PERIODS, value: period }]} />
 
       <div className="overflow-x-auto rounded-[20px] border border-border">
         <table className="w-full text-sm">

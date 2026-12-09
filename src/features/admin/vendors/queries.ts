@@ -10,41 +10,59 @@ import type { VendorFormValues } from "./schema";
 
 export type VendorStatusFilter = "all" | "published" | "hidden";
 
-// "notMessaged" and "messaged" are unverified vendors before and after the admin messaged them.
-export type VendorVerificationFilter = "all" | "verified" | "unverified" | "notMessaged" | "messaged";
+export type VendorVerificationFilter = "all" | "verified" | "unverified";
+
+// Whether the admin has messaged a vendor yet. Only unverified vendors have that checkbox, so both
+// "yes" and "no" list unverified vendors only.
+export type VendorMessagedFilter = "all" | "yes" | "no";
 
 export type VendorListFilters = {
   query: string;
   category: string;
   status: VendorStatusFilter;
   verification: VendorVerificationFilter;
+  messaged: VendorMessagedFilter;
+};
+
+const STATUS_WHERE: Record<VendorStatusFilter, Prisma.VendorWhereInput> = {
+  all: {},
+  published: { isPublished: true },
+  hidden: { isPublished: false },
 };
 
 const VERIFICATION_WHERE: Record<VendorVerificationFilter, Prisma.VendorWhereInput> = {
   all: {},
   verified: { isVerified: true },
   unverified: { isVerified: false },
-  notMessaged: { isVerified: false, messagedAt: null },
-  messaged: { isVerified: false, messagedAt: { not: null } },
 };
 
-export async function listVendors({ query, category, status, verification }: VendorListFilters) {
+const MESSAGED_WHERE: Record<VendorMessagedFilter, Prisma.VendorWhereInput> = {
+  all: {},
+  yes: { isVerified: false, messagedAt: { not: null } },
+  no: { isVerified: false, messagedAt: null },
+};
+
+export async function listVendors({ query, category, status, verification, messaged }: VendorListFilters) {
   await requireAdmin();
 
+  // AND keeps the filters from overwriting each other's keys (verification and messaged both set isVerified).
   const where: Prisma.VendorWhereInput = {
-    ...(isCategory(category) ? { AND: [{ OR: [{ category }, { extraCategories: { has: category } }] }] } : {}),
-    ...(status === "published" ? { isPublished: true } : status === "hidden" ? { isPublished: false } : {}),
-    ...VERIFICATION_WHERE[verification],
-    ...(query
-      ? {
-          OR: [
-            { nameRu: { contains: query, mode: "insensitive" } },
-            { nameHy: { contains: query, mode: "insensitive" } },
-            { nameEn: { contains: query, mode: "insensitive" } },
-            { slug: { contains: query, mode: "insensitive" } },
-          ],
-        }
-      : {}),
+    AND: [
+      isCategory(category) ? { OR: [{ category }, { extraCategories: { has: category } }] } : {},
+      STATUS_WHERE[status],
+      VERIFICATION_WHERE[verification],
+      MESSAGED_WHERE[messaged],
+      query
+        ? {
+            OR: [
+              { nameRu: { contains: query, mode: "insensitive" } },
+              { nameHy: { contains: query, mode: "insensitive" } },
+              { nameEn: { contains: query, mode: "insensitive" } },
+              { slug: { contains: query, mode: "insensitive" } },
+            ],
+          }
+        : {},
+    ],
   };
 
   return prisma.vendor.findMany({

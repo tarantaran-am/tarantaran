@@ -1,9 +1,8 @@
 import Link from "next/link";
 import type { Route } from "next";
-import { buttonVariants } from "@/shared/components/ui/button";
-import { FormSelect } from "@/shared/components/FormSelect";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
+import { AdminFilters } from "@/features/admin/AdminFilters";
 import { contactChannels, formatEventDate, formatReceivedAt } from "./format";
 import { DEFAULT_PERIOD, PERIODS } from "@/features/admin/periods";
 import { listLeads, listVendorChoices, type LeadListFilters } from "./queries";
@@ -25,28 +24,21 @@ export async function LeadListScreen({ filters }: { filters: LeadListFilters }) 
     <>
       <AdminPageHeader title="Заявки" description={`Найдено: ${total}.`} />
 
-      <form className="mb-6 flex flex-wrap gap-3">
-        <FormSelect
-          name="vendor"
-          aria-label="Подрядчик"
-          defaultValue={filters.vendorId}
-          options={[
-            { value: "", label: "Все подрядчики" },
-            ...vendors.map((vendor) => ({ value: vendor.id, label: vendor.nameRu })),
-          ]}
-          className="w-auto"
-        />
-        <FormSelect
-          name="period"
-          aria-label="Период"
-          defaultValue={filters.period}
-          options={PERIODS}
-          className="w-auto"
-        />
-        <button type="submit" className={buttonVariants({ variant: "outline" })}>
-          Показать
-        </button>
-      </form>
+      <AdminFilters
+        fields={[
+          {
+            kind: "select",
+            name: "vendor",
+            label: "Подрядчик",
+            options: [
+              { value: "", label: "Все подрядчики" },
+              ...vendors.map((vendor) => ({ value: vendor.id, label: vendor.nameRu })),
+            ],
+            value: filters.vendorId,
+          },
+          { kind: "select", name: "period", label: "Период", options: PERIODS, value: filters.period },
+        ]}
+      />
 
       {leads.length === 0 ? (
         <p className="py-16 text-center text-sm text-muted-foreground">Заявок за этот период нет.</p>

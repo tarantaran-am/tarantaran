@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { cn } from "cn";
 import { buttonVariants } from "@/shared/components/ui/button";
-import { FormSelect } from "@/shared/components/FormSelect";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
-import { adminControlClass } from "@/features/admin/styles";
+import { AdminFilters } from "@/features/admin/AdminFilters";
 import { ClaimLink } from "./ClaimLink";
 import { MessagedCheckbox } from "./MessagedCheckbox";
 import {
   getVendorOptions,
   listVendors,
   type VendorListFilters,
+  type VendorMessagedFilter,
   type VendorStatusFilter,
   type VendorVerificationFilter,
 } from "./queries";
@@ -25,8 +25,13 @@ const VERIFICATION_OPTIONS: { value: VendorVerificationFilter; label: string }[]
   { value: "all", label: "Любая проверка" },
   { value: "verified", label: "Подтверждённые" },
   { value: "unverified", label: "Не подтверждённые" },
-  { value: "notMessaged", label: "Не подтверждённые, не писал" },
-  { value: "messaged", label: "Не подтверждённые, написал" },
+];
+
+// The checkbox in the "Сообщение" column; only unverified vendors have it.
+const MESSAGED_OPTIONS: { value: VendorMessagedFilter; label: string }[] = [
+  { value: "all", label: "Писал и не писал" },
+  { value: "no", label: "Не писал" },
+  { value: "yes", label: "Написал" },
 ];
 
 export async function VendorListScreen({ filters }: { filters: VendorListFilters }) {
@@ -34,7 +39,11 @@ export async function VendorListScreen({ filters }: { filters: VendorListFilters
   const [vendors, options] = await Promise.all([listVendors(filters), getVendorOptions()]);
   const categoryLabel = new Map(options.categories.map(({ value, label }) => [value, label]));
   const filtered = Boolean(
-    filters.query || filters.category || filters.status !== "all" || filters.verification !== "all",
+    filters.query ||
+    filters.category ||
+    filters.status !== "all" ||
+    filters.verification !== "all" ||
+    filters.messaged !== "all",
   );
 
   return (
@@ -49,45 +58,39 @@ export async function VendorListScreen({ filters }: { filters: VendorListFilters
         }
       />
 
-      {/* A plain GET form: filters live in the URL, no client code needed. */}
-      <form className="mb-6 flex flex-wrap gap-3">
-        <input
-          type="search"
-          name="q"
-          defaultValue={filters.query}
-          placeholder="Название или адрес страницы"
-          className={cn(adminControlClass, "min-w-56 flex-1")}
-        />
-        <FormSelect
-          name="category"
-          aria-label="Категория"
-          defaultValue={filters.category}
-          options={[{ value: "", label: "Все категории" }, ...options.categories]}
-          className="w-auto"
-        />
-        <FormSelect
-          name="status"
-          aria-label="Публикация"
-          defaultValue={filters.status}
-          options={STATUS_OPTIONS}
-          className="w-auto"
-        />
-        <FormSelect
-          name="verified"
-          aria-label="Проверка"
-          defaultValue={filters.verification}
-          options={VERIFICATION_OPTIONS}
-          className="w-auto"
-        />
-        <button type="submit" className={buttonVariants({ variant: "outline" })}>
-          Показать
-        </button>
+      <AdminFilters
+        fields={[
+          { kind: "search", name: "q", placeholder: "Название или адрес страницы", value: filters.query },
+          {
+            kind: "select",
+            name: "category",
+            label: "Категория",
+            options: [{ value: "", label: "Все категории" }, ...options.categories],
+            value: filters.category,
+          },
+          { kind: "select", name: "status", label: "Публикация", options: STATUS_OPTIONS, value: filters.status },
+          {
+            kind: "select",
+            name: "verified",
+            label: "Проверка",
+            options: VERIFICATION_OPTIONS,
+            value: filters.verification,
+          },
+          {
+            kind: "select",
+            name: "messaged",
+            label: "Сообщение",
+            options: MESSAGED_OPTIONS,
+            value: filters.messaged,
+          },
+        ]}
+      >
         {filtered && (
           <Link href="/admin/vendors" className={buttonVariants({ variant: "ghost" })}>
             Сбросить
           </Link>
         )}
-      </form>
+      </AdminFilters>
 
       {vendors.length === 0 ? (
         <p className="py-16 text-center text-sm text-muted-foreground">Никого не нашлось.</p>

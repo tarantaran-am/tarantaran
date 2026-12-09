@@ -15,7 +15,7 @@ export function claimUrl(siteUrl: string, token: string, locale = "hy"): string 
 // What the admin pastes into a chat: "you can edit your page yourself by this link (open it in Safari
 // or Chrome, not in Instagram)". Signing in does not work in apps' own browsers (see in-app-browser.ts).
 export function claimMessage(url: string): string {
-  return `Կարող եք ինքներդ խմբագրել Ձեր էջը այս հղումով\n(բացեք Safari-ով կամ Chrome-ով, ոչ Instagram-ում)\n${url}`;
+  return `Կարող եք ինքներդ խմբագրել Ձեր էջն այս հղումով\n(բացեք Safari-ով կամ Chrome-ով, ոչ Instagram-ում)\n${url}`;
 }
 
 // The token, kept through signing in, which leaves the site for Google or an email and comes back,
