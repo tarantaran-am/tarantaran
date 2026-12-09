@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { copyText } from "@/shared/lib/copy-text";
 
 type Status = "idle" | "copied" | "failed";
 
@@ -25,22 +26,4 @@ export function CopyButton({ text, label, title }: { text: string; label: string
       {status === "copied" ? "Скопировано" : status === "failed" ? "Не скопировалось" : label}
     </button>
   );
-}
-
-// The Clipboard API can be refused (permissions, embedded browsers); the old select-and-copy still works there.
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    document.body.append(textarea);
-    textarea.select();
-    const copied = document.execCommand("copy");
-    textarea.remove();
-    return copied;
-  }
 }

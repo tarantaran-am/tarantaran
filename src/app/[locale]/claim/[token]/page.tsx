@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAccount, getAuthUser } from "@/features/auth/dal";
 import { getClaimView } from "@/features/vendor-claim/claim";
 import { ClaimScreen } from "@/features/vendor-claim/ClaimScreen";
+import { isInAppBrowser } from "@/features/vendor-claim/in-app-browser";
 
 // A personal link: nothing to index, and the link itself stays out of search results.
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,12 +13,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ClaimPage(props: PageProps<"/[locale]/claim/[token]">) {
-  const [{ token }, locale, user, account] = await Promise.all([
+  const [{ token }, locale, user, account, requestHeaders] = await Promise.all([
     props.params,
     getLocale(),
     getAuthUser(),
     getAccount(),
+    headers(),
   ]);
   const view = await getClaimView(token, account, locale);
-  return <ClaimScreen token={token} view={view} user={user} />;
+  const inApp = isInAppBrowser(requestHeaders.get("user-agent"));
+  return <ClaimScreen token={token} view={view} user={user} inApp={inApp} />;
 }

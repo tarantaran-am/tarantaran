@@ -21,12 +21,16 @@ describe("claimUrl", () => {
     expect(claimUrl("https://tarantaran.am", "abc")).toBe("https://tarantaran.am/hy/claim/abc");
     expect(claimUrl("https://tarantaran.am/", "abc")).toBe("https://tarantaran.am/hy/claim/abc");
   });
+
+  it("keeps the page's language when given one", () => {
+    expect(claimUrl("https://tarantaran.am", "abc", "ru")).toBe("https://tarantaran.am/ru/claim/abc");
+  });
 });
 
 describe("claimMessage", () => {
-  it("puts the link on its own line after the Armenian text", () => {
+  it("puts the link on its own line after the Armenian text and the browser hint", () => {
     expect(claimMessage("https://x.am/hy/claim/abc")).toBe(
-      "կարող եք ինքներդ խմբագրել Ձեր էջը այս հղումով\nhttps://x.am/hy/claim/abc",
+      "կարող եք ինքներդ խմբագրել Ձեր էջը այս հղումով\n(բացեք Safari-ով կամ Chrome-ով, ոչ Instagram-ում)\nhttps://x.am/hy/claim/abc",
     );
   });
 });

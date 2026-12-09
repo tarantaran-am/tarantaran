@@ -9,13 +9,27 @@ import { SignInOptions } from "@/features/auth/SignInOptions";
 import { SignOutForm } from "@/features/auth/SignOutForm";
 import type { AuthUser } from "@/features/auth/dal";
 import { cn } from "cn";
+import { SITE_URL } from "@/shared/config/seo";
 import { confirmClaim } from "./actions";
 import type { ClaimPreview, ClaimView } from "./claim";
+import { CopyLinkButton } from "./CopyLinkButton";
 import { RememberClaim } from "./RememberClaim";
+import { claimUrl } from "./token";
 
 // The page a vendor's personal link opens: sign in, then confirm the card is theirs. Taking it over
 // waits for that click, so the admin, or a link preview in a chat, opening it changes nothing.
-export async function ClaimScreen({ token, view, user }: { token: string; view: ClaimView; user: AuthUser | null }) {
+// In an app's own browser (`inApp`) signing in would fail, so the page only asks to open it elsewhere.
+export async function ClaimScreen({
+  token,
+  view,
+  user,
+  inApp,
+}: {
+  token: string;
+  view: ClaimView;
+  user: AuthUser | null;
+  inApp: boolean;
+}) {
   const [t, tAuth, locale] = await Promise.all([getTranslations("VendorClaim"), getTranslations("Auth"), getLocale()]);
   const shell = { imageAlt: tAuth("imageAlt"), caption: tAuth("caption"), eyebrow: t("eyebrow") };
 
@@ -35,6 +49,23 @@ export async function ClaimScreen({ token, view, user }: { token: string; view: 
   }
 
   const name = view.card.name;
+
+  if (!user && inApp) {
+    const url = claimUrl(SITE_URL, token, locale);
+    return (
+      <AuthShell {...shell} title={t("title")} description={t("inApp.description")}>
+        <div className="flex flex-col gap-6">
+          <CardPreview card={view.card} />
+          <p className="rounded-2xl bg-muted px-4 py-3 text-sm break-all text-foreground select-all">{url}</p>
+          <CopyLinkButton
+            url={url}
+            labels={{ idle: t("inApp.copy"), copied: t("inApp.copied"), failed: t("inApp.failed") }}
+          />
+          <p className="text-sm leading-relaxed text-muted-foreground">{t("inApp.hint")}</p>
+        </div>
+      </AuthShell>
+    );
+  }
 
   if (!user) {
     return (

@@ -7,14 +7,15 @@ export function isClaimToken(value: string | null | undefined): value is string 
   return typeof value === "string" && TOKEN.test(value);
 }
 
-// The link opens in Armenian, like the message it is sent with; the page has the language switcher.
-export function claimUrl(siteUrl: string, token: string): string {
-  return `${siteUrl.replace(/\/$/, "")}/hy/claim/${token}`;
+// The link the admin sends opens in Armenian, like the message; the page has the language switcher.
+export function claimUrl(siteUrl: string, token: string, locale = "hy"): string {
+  return `${siteUrl.replace(/\/$/, "")}/${locale}/claim/${token}`;
 }
 
-// What the admin pastes into WhatsApp or Telegram: "you can edit your page yourself by this link".
+// What the admin pastes into a chat: "you can edit your page yourself by this link (open it in Safari
+// or Chrome, not in Instagram)". Signing in does not work in apps' own browsers (see in-app-browser.ts).
 export function claimMessage(url: string): string {
-  return `կարող եք ինքներդ խմբագրել Ձեր էջը այս հղումով\n${url}`;
+  return `կարող եք ինքներդ խմբագրել Ձեր էջը այս հղումով\n(բացեք Safari-ով կամ Chrome-ով, ոչ Instagram-ում)\n${url}`;
 }
 
 // The token, kept through signing in, which leaves the site for Google or an email and comes back,

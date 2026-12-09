@@ -1046,6 +1046,13 @@
     "taken": {
       "title": "This account already has a page",
       "description": "{email} already has an application or a page in the catalog. To take over “{name}”, sign in with another account or message us."
+    },
+    "inApp": {
+      "description": "Signing in doesn’t work inside Instagram and other apps. Open this link in Safari or Chrome and it will work there.",
+      "hint": "Tap “Copy link”, open Safari or Chrome and paste it into the address bar.",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "failed": "Couldn’t copy it. Tap the link above to select it and copy it by hand."
     }
   },
   "VendorStats": {
