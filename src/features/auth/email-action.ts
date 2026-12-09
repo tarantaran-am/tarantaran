@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { createClient, isAuthApiError } from "@supabase/supabase-js";
@@ -10,6 +10,7 @@ import { toLocale } from "@/i18n/routing";
 import { clientIp } from "@/shared/lib/client-ip";
 import { prisma } from "@/shared/lib/db";
 import { saltedHash } from "@/shared/lib/salted-hash";
+import { CLAIM_COOKIE, isClaimToken } from "@/features/vendor-claim/token";
 import { authCallbackUrl } from "./routes";
 import { supabaseAuthConfig } from "./supabase";
 
@@ -33,7 +34,8 @@ export async function requestEmailLink(previous: EmailLinkState, formData: FormD
   if (!emailSchema.safeParse(email).success) return { status: "invalid", email, attempt };
   if (!captchaToken) return { status: "captcha", email, attempt };
 
-  const requestHeaders = await headers();
+  const [requestHeaders, cookieStore] = await Promise.all([headers(), cookies()]);
+  const claim = cookieStore.get(CLAIM_COOKIE)?.value;
   const visitorHash = saltedHash(clientIp(requestHeaders));
   const emailHash = saltedHash(email);
   const since = new Date(Date.now() - LIMITS.windowMs);
@@ -60,7 +62,11 @@ export async function requestEmailLink(previous: EmailLinkState, formData: FormD
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: authCallbackUrl(requestHeaders.get("origin") ?? env.NEXT_PUBLIC_APP_URL, locale),
+        emailRedirectTo: authCallbackUrl(
+          requestHeaders.get("origin") ?? env.NEXT_PUBLIC_APP_URL,
+          locale,
+          isClaimToken(claim) ? claim : null,
+        ),
         captchaToken,
       },
     });

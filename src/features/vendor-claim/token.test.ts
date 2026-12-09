@@ -30,7 +30,7 @@ describe("claimUrl", () => {
 describe("claimMessage", () => {
   it("puts the link on its own line after the Armenian text and the browser hint", () => {
     expect(claimMessage("https://x.am/hy/claim/abc")).toBe(
-      "կարող եք ինքներդ խմբագրել Ձեր էջը այս հղումով\n(բացեք Safari-ով կամ Chrome-ով, ոչ Instagram-ում)\nhttps://x.am/hy/claim/abc",
+      "Կարող եք ինքներդ խմբագրել Ձեր էջը այս հղումով\n(բացեք Safari-ով կամ Chrome-ով, ոչ Instagram-ում)\nhttps://x.am/hy/claim/abc",
     );
   });
 });

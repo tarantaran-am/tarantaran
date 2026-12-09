@@ -19,5 +19,5 @@ export async function POST(request: NextRequest) {
   const user = data.user && toAuthUser(data.user.id, data.user.email, data.user.user_metadata);
   if (error || !user) return to("/login?error=link");
 
-  return to(await afterSignInPath(user, locale));
+  return to(await afterSignInPath(user, locale, formData.get("claim")?.toString()));
 }

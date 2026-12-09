@@ -6,6 +6,7 @@ import { redirect } from "@/i18n/navigation";
 import { prisma } from "@/shared/lib/db";
 import { savePendingFavorite } from "@/features/favorites/save";
 import { takeClaimToken } from "@/features/vendor-claim/claim";
+import { isClaimToken } from "@/features/vendor-claim/token";
 import { rememberRole, takeSignupRole } from "./role-cookie";
 import { createSupabaseServerClient } from "./supabase";
 
@@ -54,9 +55,11 @@ export function createAccount(user: AuthUser, role: AccountRole, locale: string)
 // The role is asked only after signing in, so one person can never end up with two of them; someone
 // who came from the page for vendors has told us already, and their account is made right away.
 // A heart pressed before signing in takes a couple back to the page they pressed it on, and a vendor
-// who signed in from their personal link goes back to it to confirm the card is theirs.
-export async function afterSignInPath(user: AuthUser, locale: string): Promise<string> {
-  const [signupRole, claimToken] = await Promise.all([takeSignupRole(), takeClaimToken()]);
+// who signed in from their personal link goes back to it to confirm the card is theirs. The link comes
+// from the sign-in email's own URL (`claim`) when it opened in another browser, else from the cookie.
+export async function afterSignInPath(user: AuthUser, locale: string, claim?: string | null): Promise<string> {
+  const [signupRole, cookieClaim] = await Promise.all([takeSignupRole(), takeClaimToken()]);
+  const claimToken = isClaimToken(claim) ? claim : cookieClaim;
   const account =
     (await prisma.account.findUnique({ where: { id: user.id }, select: { id: true, role: true } })) ??
     (signupRole && (await createAccount(user, signupRole, locale)));
