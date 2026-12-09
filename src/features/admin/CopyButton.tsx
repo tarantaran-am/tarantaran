@@ -5,13 +5,11 @@ import { Check, Copy } from "lucide-react";
 
 type Status = "idle" | "copied" | "failed";
 
-const LABELS: Record<Status, string> = { idle: "Отчёт", copied: "Скопировано", failed: "Не скопировалось" };
-
-export function CopyReportButton({ report }: { report: string }) {
+export function CopyButton({ text, label, title }: { text: string; label: string; title?: string }) {
   const [status, setStatus] = useState<Status>("idle");
 
   async function copy() {
-    const copied = await copyText(report);
+    const copied = await copyText(text);
     setStatus(copied ? "copied" : "failed");
     setTimeout(() => setStatus("idle"), 2000);
   }
@@ -20,11 +18,11 @@ export function CopyReportButton({ report }: { report: string }) {
     <button
       type="button"
       onClick={copy}
-      title={report}
+      title={title ?? text}
       className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs whitespace-nowrap text-foreground hover:bg-muted"
     >
       {status === "copied" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-      {LABELS[status]}
+      {status === "copied" ? "Скопировано" : status === "failed" ? "Не скопировалось" : label}
     </button>
   );
 }

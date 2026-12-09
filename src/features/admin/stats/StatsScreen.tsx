@@ -6,7 +6,7 @@ import { SOCIAL_LABELS, SOCIAL_NETWORKS } from "@/shared/config/social";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
 import { PERIODS, describePeriod, type Period } from "@/features/admin/periods";
-import { CopyReportButton } from "./CopyReportButton";
+import { CopyButton } from "@/features/admin/CopyButton";
 import { getVendorStats, type VendorStats } from "./queries";
 import { buildVendorReport } from "./report";
 
@@ -74,7 +74,7 @@ export async function StatsScreen({ period }: { period: Period }) {
                 </td>
                 <td className="px-5 py-3 text-right tabular-nums">{row.leads}</td>
                 <td className="px-5 py-3 text-right">
-                  <CopyReportButton report={buildVendorReport(row, periodText, vendorPageUrl(row.vendor))} />
+                  <CopyButton text={buildVendorReport(row, periodText, vendorPageUrl(row.vendor))} label="Отчёт" />
                 </td>
               </tr>
             ))}

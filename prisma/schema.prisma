@@ -94,6 +94,12 @@ model Vendor {
   isPublished     Boolean            @default(true) @map("is_published")
   /// Set by an admin after personally contacting the vendor and agreeing on the listing; shown as a badge.
   isVerified      Boolean            @default(false) @map("is_verified")
+  /// When the admin messaged the vendor that they are listed on the site: a note for the admin, on the way
+  /// to verifying them. Not shown anywhere on the site.
+  messagedAt      DateTime?          @map("messaged_at")
+  /// The vendor's personal link (/claim/<token>) while no account owns the card: whoever signs in by it
+  /// becomes the owner, and it is cleared. A card's owner is the account whose application points at it.
+  claimToken      String?            @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)")) @map("claim_token")
   createdAt       DateTime           @default(now()) @map("created_at")
   photos          Photo[]
   contactEvents   ContactEvent[]

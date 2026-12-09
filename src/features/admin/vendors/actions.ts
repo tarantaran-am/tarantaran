@@ -8,6 +8,7 @@ import { prisma } from "@/shared/lib/db";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { refreshPublicPages } from "@/features/admin/revalidate";
 import { bucketStorage } from "@/shared/lib/storage";
+import { newClaimToken } from "@/features/vendor-claim/claim";
 import { VENDOR_TEXT_FIELDS, vendorSchema, type VendorField, type VendorFormValues } from "./schema";
 
 export type VendorFormState =
@@ -84,4 +85,39 @@ export async function deleteVendor(vendorId: string): Promise<void> {
   revalidatePath("/admin", "layout");
   refreshPublicPages();
   redirect("/admin/vendors");
+}
+
+// Unlinks the card from the vendor's account: their application goes, so the account is left without a
+// card, and the card gets a new personal link; the old one stays dead. Files the account proposed and
+// the card does not use are cleared from Storage.
+export async function releaseVendor(vendorId: string): Promise<void> {
+  await requireAdmin();
+  const vendor = await prisma.vendor.findUnique({
+    where: { id: vendorId },
+    select: { photos: { select: { blobUrl: true } }, application: { select: { id: true, photoUrls: true } } },
+  });
+  if (!vendor?.application) return;
+
+  await prisma.$transaction([
+    prisma.vendorApplication.delete({ where: { id: vendor.application.id } }),
+    prisma.vendor.update({ where: { id: vendorId }, data: { claimToken: newClaimToken() } }),
+  ]);
+
+  const onCard = new Set(vendor.photos.map((photo) => photo.blobUrl));
+  const { pathFromPublicUrl, removeObjects } = bucketStorage("vendors");
+  const paths = vendor.application.photoUrls
+    .filter((url) => !onCard.has(url))
+    .map(pathFromPublicUrl)
+    .filter((path) => path !== null);
+  await removeObjects(paths).catch((error) => Sentry.captureException(error));
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/[locale]/account", "page");
+}
+
+// The "messaged" tick in the vendor list: only a note for the admin, so no public page changes.
+export async function setVendorMessaged(vendorId: string, messaged: boolean): Promise<void> {
+  await requireAdmin();
+  await prisma.vendor.updateMany({ where: { id: vendorId }, data: { messagedAt: messaged ? new Date() : null } });
+  revalidatePath("/admin/vendors");
 }

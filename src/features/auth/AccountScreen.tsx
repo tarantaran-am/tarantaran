@@ -8,6 +8,7 @@ import { InvitationsPanel } from "@/features/invitations/InvitationsPanel";
 import { LocalDraftNotice } from "@/features/invitations/LocalDraftNotice";
 import { FavoritesPanel } from "@/features/favorites/FavoritesPanel";
 import { ApplicationPanel } from "@/features/vendor-application/ApplicationPanel";
+import { StatsPanel } from "@/features/vendor-stats/StatsPanel";
 import { initials } from "./initials";
 import { SignOutForm } from "./SignOutForm";
 
@@ -51,7 +52,10 @@ export async function AccountScreen({ account }: { account: Account }) {
               <FavoritesPanel accountId={account.id} />
             </>
           ) : (
-            <ApplicationPanel accountId={account.id} />
+            <>
+              <StatsPanel accountId={account.id} />
+              <ApplicationPanel accountId={account.id} />
+            </>
           )}
         </div>
       </Container>

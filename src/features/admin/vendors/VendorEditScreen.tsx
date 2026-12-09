@@ -5,16 +5,19 @@ import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
 import { VendorForm } from "./VendorForm";
 import { DeleteVendorButton } from "./DeleteVendorButton";
 import { PhotoManager } from "@/features/admin/photos/PhotoManager";
-import { getVendorFormValues, getVendorOptions, getVendorPhotos } from "./queries";
+import { ClaimLink } from "./ClaimLink";
+import { ReleaseVendorButton } from "./ReleaseVendorButton";
+import { getVendorFormValues, getVendorOptions, getVendorOwner, getVendorPhotos } from "./queries";
 
 export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
   await requireAdmin();
-  const [vendor, options, photos] = await Promise.all([
+  const [vendor, options, photos, ownership] = await Promise.all([
     getVendorFormValues(vendorId),
     getVendorOptions(),
     getVendorPhotos(vendorId),
+    getVendorOwner(vendorId),
   ]);
-  if (!vendor) notFound();
+  if (!vendor || !ownership) notFound();
 
   const { values } = vendor;
   const publicUrl = `/ru/catalog/${values.category}/${values.slug}`;
@@ -40,12 +43,60 @@ export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
           )
         }
       />
+      <OwnerBlock vendorId={vendorId} ownership={ownership} />
       <PhotoManager vendorId={vendorId} photos={photos} />
       <VendorForm vendorId={vendorId} initialValues={values} options={options} />
       <div className="mt-12 border-t pt-6">
         <DeleteVendorButton vendorId={vendorId} name={values.nameRu} />
       </div>
     </>
+  );
+}
+
+function OwnerBlock({
+  vendorId,
+  ownership: { owner, claimToken },
+}: {
+  vendorId: string;
+  ownership: NonNullable<Awaited<ReturnType<typeof getVendorOwner>>>;
+}) {
+  return (
+    <section className="mb-10 flex flex-col gap-3 rounded-[20px] border border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+      {owner ? (
+        <>
+          <div className="min-w-0 text-sm">
+            <p className="font-medium text-foreground">
+              Владелец: {owner.account.name ? `${owner.account.name}, ` : ""}
+              {owner.account.email}
+            </p>
+            <p className="mt-1 text-muted-foreground">
+              Правит карточку в кабинете, изменения приходят в «Анкеты».
+              {owner.status === "pending" && (
+                <>
+                  {" "}
+                  <Link href={`/admin/applications/${owner.id}`} className="text-foreground underline">
+                    Есть изменения на проверке
+                  </Link>
+                </>
+              )}
+            </p>
+          </div>
+          <ReleaseVendorButton vendorId={vendorId} email={owner.account.email} />
+        </>
+      ) : (
+        <>
+          <div className="min-w-0 text-sm">
+            <p className="font-medium text-foreground">Владельца нет</p>
+            <p className="mt-1 text-muted-foreground">
+              {claimToken
+                ? "Отправьте подрядчику ссылку: он войдёт через Google, и карточка станет его."
+                : "Ссылки нет."}
+            </p>
+          </div>
+          {claimToken && <ClaimLink token={claimToken} />}
+        </>
+      )}
+    </section>
   );
 }
 

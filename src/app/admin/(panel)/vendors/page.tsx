@@ -5,7 +5,7 @@ import type { VendorStatusFilter, VendorVerificationFilter } from "@/features/ad
 export const metadata: Metadata = { title: "Подрядчики" };
 
 const STATUSES: VendorStatusFilter[] = ["all", "published", "hidden"];
-const VERIFICATIONS: VendorVerificationFilter[] = ["all", "verified", "unverified"];
+const VERIFICATIONS: VendorVerificationFilter[] = ["all", "verified", "unverified", "notMessaged", "messaged"];
 
 export default async function AdminVendorsPage(props: PageProps<"/admin/vendors">) {
   const params = await props.searchParams;

@@ -61,6 +61,26 @@ export function applicationValues(application: VendorApplication): ApplicationVa
   };
 }
 
+// A card the vendor took over by their personal link, as an approved application of theirs: from then
+// on their edits go to the admin for review the same way as for a card made from an application.
+export function approvedApplicationFromCard(card: Card) {
+  return {
+    name: card.nameRu,
+    category: card.category,
+    extraCategory: card.extraCategories[0] ?? null,
+    marzes: card.marzes,
+    description: card.descriptionRu,
+    photoUrls: card.photos.map((photo) => photo.blobUrl),
+    phone: card.phone,
+    ...(Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, card[network]])) as Record<
+      (typeof SOCIAL_NETWORKS)[number],
+      string | null
+    >),
+    status: "approved" as const,
+    reviewedAt: new Date(),
+  };
+}
+
 // The form has room for one extra category; any further ones the admin added are kept after it.
 export function mergeExtraCategories(card: Card, proposed: Category | null, category: Category): Category[] {
   const merged = [proposed, ...card.extraCategories.slice(1)].filter((value) => value !== null);

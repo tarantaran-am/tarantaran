@@ -1020,5 +1020,43 @@
       "editTitle": "Easier to message us?",
       "editText": "Send us what to change in any messenger — we'll update your listing for you."
     }
+  },
+  "VendorClaim": {
+    "metaTitle": "Your page",
+    "eyebrow": "Your page on Taran Taran",
+    "title": "Is this your page?",
+    "signIn": {
+      "description": "Sign in and “{name}” becomes yours: you can edit it yourself and see its statistics. Changes appear on the site after our review."
+    },
+    "confirm": {
+      "description": "Press the button and “{name}” will be linked to {email}.",
+      "submit": "Yes, this is my page",
+      "hint": "You’ll be able to edit it in your account and see its statistics. Changes appear on the site after our review."
+    },
+    "otherAccount": "Sign in with another account",
+    "openAccount": "Open my account",
+    "invalid": {
+      "title": "This link doesn’t work",
+      "description": "It has already been used or replaced with a new one. Message us and we’ll send a fresh link."
+    },
+    "couple": {
+      "title": "This is a couple’s account",
+      "description": "{email} is registered as a couple’s account, so “{name}” can’t be linked to it. Sign in with another Google account or message us."
+    },
+    "taken": {
+      "title": "This account already has a page",
+      "description": "{email} already has an application or a page in the catalog. To take over “{name}”, sign in with another account or message us."
+    }
+  },
+  "VendorStats": {
+    "title": "Statistics",
+    "description": "How couples respond to your page: the last {days} days and all time.",
+    "metrics": {
+      "reveals": "Opened your contacts",
+      "clicks": "Clicked your links",
+      "leads": "Sent a request",
+      "favorites": "Added to favorites"
+    },
+    "total": "{count} in total"
   }
 }

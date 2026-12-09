@@ -10,7 +10,8 @@ import type { VendorFormValues } from "./schema";
 
 export type VendorStatusFilter = "all" | "published" | "hidden";
 
-export type VendorVerificationFilter = "all" | "verified" | "unverified";
+// "notMessaged" and "messaged" are unverified vendors before and after the admin messaged them.
+export type VendorVerificationFilter = "all" | "verified" | "unverified" | "notMessaged" | "messaged";
 
 export type VendorListFilters = {
   query: string;
@@ -19,17 +20,21 @@ export type VendorListFilters = {
   verification: VendorVerificationFilter;
 };
 
+const VERIFICATION_WHERE: Record<VendorVerificationFilter, Prisma.VendorWhereInput> = {
+  all: {},
+  verified: { isVerified: true },
+  unverified: { isVerified: false },
+  notMessaged: { isVerified: false, messagedAt: null },
+  messaged: { isVerified: false, messagedAt: { not: null } },
+};
+
 export async function listVendors({ query, category, status, verification }: VendorListFilters) {
   await requireAdmin();
 
   const where: Prisma.VendorWhereInput = {
     ...(isCategory(category) ? { AND: [{ OR: [{ category }, { extraCategories: { has: category } }] }] } : {}),
     ...(status === "published" ? { isPublished: true } : status === "hidden" ? { isPublished: false } : {}),
-    ...(verification === "verified"
-      ? { isVerified: true }
-      : verification === "unverified"
-        ? { isVerified: false }
-        : {}),
+    ...VERIFICATION_WHERE[verification],
     ...(query
       ? {
           OR: [
@@ -53,10 +58,28 @@ export async function listVendors({ query, category, status, verification }: Ven
       extraCategories: true,
       isPublished: true,
       isVerified: true,
+      messagedAt: true,
       marzes: true,
+      claimToken: true,
+      application: { select: { account: { select: { email: true } } } },
       _count: { select: { photos: true, leads: true } },
     },
   });
+}
+
+// Who the card belongs to: the vendor's account, or the personal link that hands it over while it has none.
+export async function getVendorOwner(vendorId: string) {
+  await requireAdmin();
+  const vendor = await prisma.vendor.findUnique({
+    where: { id: vendorId },
+    select: {
+      claimToken: true,
+      application: {
+        select: { id: true, status: true, account: { select: { email: true, name: true, createdAt: true } } },
+      },
+    },
+  });
+  return vendor && { claimToken: vendor.claimToken, owner: vendor.application };
 }
 
 export async function getVendorFormValues(id: string): Promise<{ values: VendorFormValues; slug: string } | null> {

@@ -5,6 +5,8 @@ import { FormSelect } from "@/shared/components/FormSelect";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
 import { adminControlClass } from "@/features/admin/styles";
+import { ClaimLink } from "./ClaimLink";
+import { MessagedCheckbox } from "./MessagedCheckbox";
 import {
   getVendorOptions,
   listVendors,
@@ -23,6 +25,8 @@ const VERIFICATION_OPTIONS: { value: VendorVerificationFilter; label: string }[]
   { value: "all", label: "Любая проверка" },
   { value: "verified", label: "Подтверждённые" },
   { value: "unverified", label: "Не подтверждённые" },
+  { value: "notMessaged", label: "Не подтверждённые, не писал" },
+  { value: "messaged", label: "Не подтверждённые, написал" },
 ];
 
 export async function VendorListScreen({ filters }: { filters: VendorListFilters }) {
@@ -97,6 +101,8 @@ export async function VendorListScreen({ filters }: { filters: VendorListFilters
                 <th className="px-5 py-3 text-right font-normal">Фото</th>
                 <th className="px-5 py-3 text-right font-normal">Заявки</th>
                 <th className="px-5 py-3 font-normal">Статус</th>
+                <th className="px-5 py-3 font-normal">Сообщение</th>
+                <th className="px-5 py-3 font-normal">Владелец</th>
               </tr>
             </thead>
             <tbody>
@@ -122,6 +128,16 @@ export async function VendorListScreen({ filters }: { filters: VendorListFilters
                         </span>
                       )}
                     </div>
+                  </td>
+                  <td className="px-5 py-3">
+                    {!vendor.isVerified && <MessagedCheckbox vendorId={vendor.id} messagedAt={vendor.messagedAt} />}
+                  </td>
+                  <td className="px-5 py-3">
+                    {vendor.application ? (
+                      <span className="text-xs text-muted-foreground">{vendor.application.account.email}</span>
+                    ) : vendor.claimToken ? (
+                      <ClaimLink token={vendor.claimToken} />
+                    ) : null}
                   </td>
                 </tr>
               ))}

@@ -111,6 +111,8 @@ function createCard(id: string, slug: string, adminMessage: string | null): Prom
         slug,
         extraCategories: application.extraCategory ? [application.extraCategory] : [],
         isPublished: false,
+        // The card is the applicant's from the start: no personal link to hand it over.
+        claimToken: null,
         photos: {
           create: application.photoUrls.map((blobUrl, index) => ({
             blobUrl,
