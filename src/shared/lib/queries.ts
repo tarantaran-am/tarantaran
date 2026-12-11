@@ -125,8 +125,12 @@ export const getPublishedVendorCount = cache(async (): Promise<number> =>
 
 export type VendorFilters = {
   marz?: string;
+  verified?: boolean;
   page?: number;
 };
+
+const verifiedWhere = (verified: boolean | undefined): Prisma.VendorWhereInput =>
+  verified ? { isVerified: true } : {};
 
 export type VendorPage = {
   vendors: Vendor[];
@@ -182,7 +186,12 @@ export async function getVendorsByCategory(
   filters: VendorFilters = {},
 ): Promise<VendorPage> {
   return findVendorPage(
-    { isPublished: true, ...inCategories([categorySlug]), ...marzWhere(filters.marz) },
+    {
+      isPublished: true,
+      ...inCategories([categorySlug]),
+      ...marzWhere(filters.marz),
+      ...verifiedWhere(filters.verified),
+    },
     locale,
     filters.page,
   );
@@ -202,6 +211,7 @@ export type CatalogFilters = {
   marz?: string;
   categories?: string;
   query?: string;
+  verified?: boolean;
   page?: number;
 };
 
@@ -221,6 +231,7 @@ export async function getCatalogVendors(locale: Locale, filters: CatalogFilters 
       isPublished: true,
       ...marzWhere(filters.marz),
       ...categoriesWhere(filters.categories),
+      ...verifiedWhere(filters.verified),
       ...(query
         ? {
             OR: SEARCH_FIELDS.map((field) => ({ [field]: { contains: query, mode: "insensitive" } })),

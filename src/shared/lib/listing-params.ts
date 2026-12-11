@@ -4,6 +4,10 @@ export function stringParam(value: string | string[] | undefined): string {
   return typeof value === "string" ? value : "";
 }
 
+export function flagParam(value: string | string[] | undefined): boolean {
+  return value === "1";
+}
+
 export const MAX_PAGE = 10_000;
 const MAX_QUERY = 100;
 

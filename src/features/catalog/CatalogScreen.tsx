@@ -10,7 +10,7 @@ import { CatalogFilters } from "@/features/catalog/CatalogFilters";
 import { getCatalogVendors } from "@/shared/lib/queries";
 import { getCategories } from "@/shared/lib/categories";
 import { getRequestLocale } from "@/i18n/locale";
-import { parseList, stringParam, type SearchParams } from "@/shared/lib/listing-params";
+import { flagParam, parseList, stringParam, type SearchParams } from "@/shared/lib/listing-params";
 import { withQuery } from "@/shared/lib/url";
 
 export async function CatalogScreen({ searchParams: params }: { searchParams: SearchParams }) {
@@ -20,10 +20,12 @@ export async function CatalogScreen({ searchParams: params }: { searchParams: Se
   const marz = stringParam(params.marz);
   const categoriesParam = stringParam(params.categories);
   const query = stringParam(params.q);
+  const verified = flagParam(params.verified);
+  const verifiedParam = verified ? 1 : undefined;
 
   const [allCategories, { vendors, page, total, totalPages }] = await Promise.all([
     getCategories(),
-    getCatalogVendors(lang, { marz, categories: categoriesParam, query, page: Number(params.page) }),
+    getCatalogVendors(lang, { marz, categories: categoriesParam, query, verified, page: Number(params.page) }),
   ]);
 
   const selectedCategorySlugs = parseList(categoriesParam);
@@ -32,7 +34,13 @@ export async function CatalogScreen({ searchParams: params }: { searchParams: Se
     .map((c) => c.namePlural);
 
   const pageHref = (p: number) =>
-    withQuery("/catalog", { marz, categories: categoriesParam, q: query, page: p > 1 ? p : undefined });
+    withQuery("/catalog", {
+      marz,
+      categories: categoriesParam,
+      q: query,
+      verified: verifiedParam,
+      page: p > 1 ? p : undefined,
+    });
 
   return (
     <>
@@ -44,14 +52,14 @@ export async function CatalogScreen({ searchParams: params }: { searchParams: Se
         description={t("description")}
       />
 
-      <CatalogFilters marz={marz} query={query} />
+      <CatalogFilters marz={marz} query={query} verified={verified} />
 
       {selectedCategoryNames.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">{t("filters.categoriesLabel")}</span>
           <span className="text-xs text-foreground">{selectedCategoryNames.join(", ")}</span>
           <Link
-            href={withQuery("/catalog", { marz, q: query })}
+            href={withQuery("/catalog", { marz, q: query, verified: verifiedParam })}
             className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
             <X className="h-3 w-3" />

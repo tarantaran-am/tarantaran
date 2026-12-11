@@ -8,7 +8,7 @@ import { CategoryGuide } from "@/features/catalog/CategoryGuide";
 import { getVendorsByCategory } from "@/shared/lib/queries";
 import { getCategory } from "@/shared/lib/categories";
 import { getRequestLocale } from "@/i18n/locale";
-import { stringParam, type SearchParams } from "@/shared/lib/listing-params";
+import { flagParam, stringParam, type SearchParams } from "@/shared/lib/listing-params";
 import { withQuery } from "@/shared/lib/url";
 
 export async function CategoryScreen({
@@ -25,12 +25,15 @@ export async function CategoryScreen({
   if (!category) notFound();
 
   const marz = stringParam(searchParams.marz);
+  const verified = flagParam(searchParams.verified);
   const { vendors, page, totalPages } = await getVendorsByCategory(category.slug, lang, {
     marz,
+    verified,
     page: Number(searchParams.page),
   });
 
-  const pageHref = (p: number) => withQuery(`/catalog/${category.slug}`, { marz, page: p > 1 ? p : undefined });
+  const pageHref = (p: number) =>
+    withQuery(`/catalog/${category.slug}`, { marz, verified: verified ? 1 : undefined, page: p > 1 ? p : undefined });
 
   return (
     <>
@@ -49,11 +52,11 @@ export async function CategoryScreen({
         description={category.description}
       />
 
-      <CategoryVendorList vendors={vendors} marz={marz} />
+      <CategoryVendorList vendors={vendors} marz={marz} verified={verified} />
 
       <Pagination page={page} totalPages={totalPages} buildHref={pageHref} />
 
-      {!marz && page === 1 && <CategoryGuide slug={category.slug} />}
+      {!marz && !verified && page === 1 && <CategoryGuide slug={category.slug} />}
     </>
   );
 }

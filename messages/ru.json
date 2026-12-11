@@ -568,6 +568,9 @@
     "allMarzes": "Вся Армения",
     "selectedCount": "Выбрано: {count}"
   },
+  "VerifiedFilter": {
+    "label": "Только подтверждённые"
+  },
   "VerifiedBadge": {
     "tooltip": "Профиль подтверждён: мы лично связались с подрядчиком"
   },

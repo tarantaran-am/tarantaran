@@ -568,6 +568,9 @@
     "allMarzes": "All Armenia",
     "selectedCount": "{count} selected"
   },
+  "VerifiedFilter": {
+    "label": "Verified only"
+  },
   "VerifiedBadge": {
     "tooltip": "Verified profile: we have personally contacted this vendor"
   },

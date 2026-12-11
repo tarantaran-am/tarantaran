@@ -568,6 +568,9 @@
     "allMarzes": "Ամբողջ Հայաստանը",
     "selectedCount": "Ընտրված է՝ {count}"
   },
+  "VerifiedFilter": {
+    "label": "Միայն հաստատվածները"
+  },
   "VerifiedBadge": {
     "tooltip": "Պրոֆիլը հաստատված է․ մենք անձամբ կապվել ենք մատակարարի հետ"
   },
