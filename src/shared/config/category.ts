@@ -13,6 +13,9 @@ export const CATEGORIES = [
   "choreographers",
   "catering",
   "dj",
+  "musicians",
+  "taros",
+  "equipment",
 ] as const;
 
 export type CategorySlug = (typeof CATEGORIES)[number];

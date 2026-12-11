@@ -27,6 +27,9 @@ enum Category {
   choreographers
   catering
   dj
+  musicians
+  taros
+  equipment
 }
 
 enum Marz {

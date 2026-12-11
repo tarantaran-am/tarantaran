@@ -23,6 +23,9 @@ export const RELATED_POSTS: Record<CategorySlug, string[]> = {
   choreographers: ["armenian-wedding-traditions", "wedding-day-timeline"],
   catering: ["how-many-guests", "choosing-a-venue", "wedding-budget"],
   dj: ["host-and-tamada", "wedding-day-timeline"],
+  musicians: ["armenian-wedding-traditions", "host-and-tamada", "church-ceremony"],
+  taros: ["armenian-wedding-traditions", "decor-and-flowers", "how-many-guests"],
+  equipment: ["choosing-a-venue", "wedding-day-timeline", "wedding-budget"],
 };
 
 export type CategoryFaq = { question: string; answer: string };

@@ -554,6 +554,27 @@
       "description": "DJs and sound equipment for the dance part of the evening.",
       "title": "Wedding DJs",
       "vendorRole": "wedding DJ"
+    },
+    "musicians": {
+      "name": "Singer or musician",
+      "namePlural": "Singers and musicians",
+      "description": "Live music: singers, bands, duduk, zurna, dhol and string quartets. DJs have their own category.",
+      "title": "Wedding singers and musicians",
+      "vendorRole": "wedding singer and musician"
+    },
+    "taros": {
+      "name": "Taros and favors",
+      "namePlural": "Taros, candles and guest favors",
+      "description": "Taros, ceremony candles and handmade guest favors made to order.",
+      "title": "Wedding taros, candles and guest favors",
+      "vendorRole": "wedding taros and guest favors"
+    },
+    "equipment": {
+      "name": "Equipment rental",
+      "namePlural": "Equipment rental",
+      "description": "LED screens, sound and lighting, fireworks, photo booths, kids' bouncy castles and other rentals.",
+      "title": "Event equipment rental",
+      "vendorRole": "event equipment rental"
     }
   },
   "CategoryPage": {

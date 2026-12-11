@@ -17,6 +17,9 @@ import show from "@/assets/categories/show.jpg";
 import choreographers from "@/assets/categories/choreographers.jpg";
 import catering from "@/assets/categories/catering.jpg";
 import dj from "@/assets/categories/dj.jpg";
+import musicians from "@/assets/categories/musicians.jpg";
+import taros from "@/assets/categories/taros.jpg";
+import equipment from "@/assets/categories/equipment.jpg";
 
 // Imported, so each lands under /_next/static/media with its content hash in the name and is served
 // as immutable: browsers keep it across deploys instead of fetching it again after each one.
@@ -35,6 +38,9 @@ const COVERS: Record<CategorySlug, StaticImageData> = {
   choreographers,
   catering,
   dj,
+  musicians,
+  taros,
+  equipment,
 };
 
 function cover(slug: CategorySlug): string {
