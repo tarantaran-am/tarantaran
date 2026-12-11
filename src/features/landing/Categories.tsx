@@ -7,15 +7,21 @@ import { getCategories } from "@/shared/lib/categories";
 import { Container } from "@/shared/components/container";
 import { SectionTitle } from "@/shared/components/SectionTitle";
 
-function bentoClassName(indexInCycle: number): string {
-  switch (indexInCycle) {
-    case 0:
-      return "sm:col-start-1 sm:row-span-2";
-    case 1:
-      return "sm:col-start-2";
-    case 2:
-      return "sm:col-start-2";
+// The grid repeats a cycle of 7 cards over 3 rows: a row of three, then two tall cards with two short
+// ones between them. Starting with the row lets 17 categories end on one (3 + 4 + 3 + 4 + 3), so rows
+// and tall blocks alternate. A tall block with fewer than 4 cards would leave a hole, so its cards go
+// in a plain row instead.
+function bentoClassName(index: number, total: number): string {
+  const blockStart = index - (index % 7) + 3;
+  if (index < blockStart || total - blockStart < 4) return "";
+  switch (index % 7) {
     case 3:
+      return "sm:col-start-1 sm:row-span-2";
+    case 4:
+      return "sm:col-start-2";
+    case 5:
+      return "sm:col-start-2";
+    case 6:
       return "sm:col-start-3 sm:row-span-2";
     default:
       return "";
@@ -42,7 +48,12 @@ export async function Categories() {
               name={cat.namePlural}
               count={t("vendorCount", { count: counts[cat.slug] ?? 0 })}
               photo={cat.cover}
-              className={`aspect-golden-portrait sm:aspect-auto sm:h-full ${bentoClassName(i % 7)}`}
+              className={`sm:aspect-auto sm:h-full ${
+                // On phones the grid has 2 columns: an odd last card takes the full row.
+                categories.length % 2 === 1 && i === categories.length - 1
+                  ? "col-span-2 aspect-video sm:col-span-1"
+                  : "aspect-golden-portrait"
+              } ${bentoClassName(i, categories.length)}`}
             />
           ))}
         </div>
