@@ -5,6 +5,7 @@ import { Categories } from "@/features/landing/Categories";
 import { HowItWorks } from "@/features/landing/HowItWorks";
 import { Inspiration } from "@/features/landing/Inspiration";
 import { CTA } from "@/features/landing/CTA";
+import { PlacesTeaser } from "@/features/wedding-places/PlacesTeaser";
 import { JsonLd } from "@/shared/components/JsonLd";
 import { routing } from "@/i18n/routing";
 import { SITE_URL } from "@/shared/config/seo";
@@ -48,6 +49,7 @@ export async function HomeScreen() {
       <JsonLd data={jsonLd} />
       <Hero categories={categories} />
       <Categories />
+      <PlacesTeaser />
       <BlogTeaser />
       <HowItWorks />
       <Inspiration />

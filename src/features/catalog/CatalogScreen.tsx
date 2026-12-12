@@ -12,6 +12,7 @@ import { getCategories } from "@/shared/lib/categories";
 import { getRequestLocale } from "@/i18n/locale";
 import { flagParam, parseList, stringParam, type SearchParams } from "@/shared/lib/listing-params";
 import { withQuery } from "@/shared/lib/url";
+import { CatalogPlaces } from "@/features/wedding-places/CatalogPlaces";
 
 export async function CatalogScreen({ searchParams: params }: { searchParams: SearchParams }) {
   const lang = await getRequestLocale();
@@ -86,6 +87,8 @@ export async function CatalogScreen({ searchParams: params }: { searchParams: Se
       )}
 
       <Pagination page={page} totalPages={totalPages} buildHref={pageHref} />
+
+      <CatalogPlaces />
     </>
   );
 }

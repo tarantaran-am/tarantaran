@@ -5,6 +5,7 @@ import type {
   VendorStatusFilter,
   VendorVerificationFilter,
 } from "@/features/admin/vendors/queries";
+import { parseVendorSort } from "@/features/admin/vendors/sort";
 
 export const metadata: Metadata = { title: "Подрядчики" };
 
@@ -22,6 +23,7 @@ export default async function AdminVendorsPage(props: PageProps<"/admin/vendors"
   return (
     <VendorListScreen
       filters={{ query: text(params.q), category: text(params.category), status, verification, messaged }}
+      sort={parseVendorSort(params.sort, params.dir)}
     />
   );
 }

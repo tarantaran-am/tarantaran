@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { Route } from "next";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "cn";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { requireAdmin } from "@/features/admin/auth/dal";
@@ -14,6 +16,7 @@ import {
   type VendorStatusFilter,
   type VendorVerificationFilter,
 } from "./queries";
+import { nextVendorSort, sortVendors, type VendorSort, type VendorSortColumn } from "./sort";
 
 const STATUS_OPTIONS: { value: VendorStatusFilter; label: string }[] = [
   { value: "all", label: "Все" },
@@ -35,10 +38,13 @@ const MESSAGED_OPTIONS: { value: VendorMessagedFilter; label: string }[] = [
   { value: "yes", label: "Написал" },
 ];
 
-export async function VendorListScreen({ filters }: { filters: VendorListFilters }) {
+export async function VendorListScreen({ filters, sort }: { filters: VendorListFilters; sort: VendorSort }) {
   await requireAdmin();
-  const [vendors, options] = await Promise.all([listVendors(filters), getVendorOptions()]);
+  const [found, options] = await Promise.all([listVendors(filters), getVendorOptions()]);
   const categoryLabel = new Map(options.categories.map(({ value, label }) => [value, label]));
+  const categoryText = (vendor: (typeof found)[number]) =>
+    [vendor.category, ...vendor.extraCategories].map((c) => categoryLabel.get(c)).join(", ");
+  const vendors = sortVendors(found, sort, categoryText);
   const filtered = Boolean(
     filters.query ||
     filters.category ||
@@ -86,7 +92,14 @@ export async function VendorListScreen({ filters }: { filters: VendorListFilters
           },
         ]}
       >
-        {filtered && (
+        {/* Keep the sort when a filter changes: the filters rebuild the URL from this form. */}
+        {sort && (
+          <>
+            <input type="hidden" name="sort" value={sort.column} />
+            <input type="hidden" name="dir" value={sort.direction} />
+          </>
+        )}
+        {(filtered || sort) && (
           <Link href="/admin/vendors" className={buttonVariants({ variant: "ghost" })}>
             Сбросить
           </Link>
@@ -100,13 +113,13 @@ export async function VendorListScreen({ filters }: { filters: VendorListFilters
           <table className="w-full text-sm">
             <thead className="text-left text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
               <tr className="border-b border-border">
-                <th className="px-5 py-3 font-normal">Подрядчик</th>
-                <th className="px-5 py-3 font-normal">Категория</th>
-                <th className="px-5 py-3 text-right font-normal">Фото</th>
-                <th className="px-5 py-3 text-right font-normal">Заявки</th>
-                <th className="px-5 py-3 font-normal">Статус</th>
-                <th className="px-5 py-3 font-normal">Сообщение</th>
-                <th className="px-5 py-3 font-normal">Владелец</th>
+                <SortHeader column="name" label="Подрядчик" filters={filters} sort={sort} />
+                <SortHeader column="category" label="Категория" filters={filters} sort={sort} />
+                <SortHeader column="photos" label="Фото" filters={filters} sort={sort} alignRight />
+                <SortHeader column="leads" label="Заявки" filters={filters} sort={sort} alignRight />
+                <SortHeader column="status" label="Статус" filters={filters} sort={sort} />
+                <SortHeader column="messaged" label="Сообщение" filters={filters} sort={sort} />
+                <SortHeader column="owner" label="Владелец" filters={filters} sort={sort} />
               </tr>
             </thead>
             <tbody>
@@ -118,9 +131,7 @@ export async function VendorListScreen({ filters }: { filters: VendorListFilters
                     </Link>
                     <div className="text-xs text-muted-foreground">{vendor.slug}</div>
                   </td>
-                  <td className="px-5 py-3 text-muted-foreground">
-                    {[vendor.category, ...vendor.extraCategories].map((c) => categoryLabel.get(c)).join(", ")}
-                  </td>
+                  <td className="px-5 py-3 text-muted-foreground">{categoryText(vendor)}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{vendor._count.photos}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{vendor._count.leads}</td>
                   <td className="px-5 py-3">
@@ -173,5 +184,52 @@ function StatusBadge({ published }: { published: boolean }) {
     >
       {published ? "На сайте" : "Скрыт"}
     </span>
+  );
+}
+
+function SortHeader({
+  column,
+  label,
+  filters,
+  sort,
+  alignRight,
+}: {
+  column: VendorSortColumn;
+  label: string;
+  filters: VendorListFilters;
+  sort: VendorSort;
+  alignRight?: boolean;
+}) {
+  const active = sort?.column === column ? sort.direction : null;
+  const next = nextVendorSort(sort, column);
+  const params = new URLSearchParams();
+  if (filters.query) params.set("q", filters.query);
+  if (filters.category) params.set("category", filters.category);
+  if (filters.status !== "all") params.set("status", filters.status);
+  if (filters.verification !== "all") params.set("verified", filters.verification);
+  if (filters.messaged !== "all") params.set("messaged", filters.messaged);
+  params.set("sort", next.column);
+  params.set("dir", next.direction);
+  const Icon = active === "asc" ? ArrowUp : active === "desc" ? ArrowDown : ArrowUpDown;
+
+  return (
+    <th
+      className={cn("px-5 py-3 font-normal", alignRight && "text-right")}
+      aria-sort={active === "asc" ? "ascending" : active === "desc" ? "descending" : undefined}
+    >
+      <Link
+        href={`/admin/vendors?${params}` as Route}
+        scroll={false}
+        replace
+        className={cn(
+          "inline-flex items-center gap-1 uppercase hover:text-foreground",
+          active && "text-foreground",
+          alignRight && "flex-row-reverse",
+        )}
+      >
+        {label}
+        <Icon className={cn("size-3", !active && "opacity-40")} aria-hidden />
+      </Link>
+    </th>
   );
 }

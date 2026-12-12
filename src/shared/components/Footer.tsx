@@ -16,6 +16,8 @@ export async function Footer() {
     ],
     [t("sections.services")]: [
       { label: t("links.invitations"), href: "/invitations/new" },
+      { label: t("links.churches"), href: "/wedding-churches" },
+      { label: t("links.registryOffices"), href: "/registry-offices" },
       { label: t("links.listProfile"), href: "/for-vendors" },
     ],
     [t("sections.help")]: [

@@ -39,7 +39,9 @@
       "faq": "FAQ",
       "contacts": "Contacts",
       "privacy": "Privacy",
-      "terms": "Terms"
+      "terms": "Terms",
+      "churches": "Wedding churches",
+      "registryOffices": "Registry offices"
     },
     "tagline": "A directory of wedding vendors across Armenia.",
     "copyright": "© {year} Taran Taran. All rights reserved."
@@ -656,6 +658,10 @@
           "data": {
             "q": "What happens to my data?",
             "a": "The name and phone number from your request are used only so that the vendor you chose can contact you, and are kept for 12 months. See the <privacy>Privacy Policy</privacy> for details."
+          },
+          "places": {
+            "q": "Where can we have a church wedding and register our marriage?",
+            "a": "We've put <churches>churches and monasteries for a wedding</churches> and <registry>every civil registry office in Armenia</registry> on a map, with addresses, phones and directions. The marriage is registered at a registry office; the church ceremony is separate."
           }
         }
       },
@@ -1089,5 +1095,168 @@
       "favorites": "Added to favorites"
     },
     "total": "{count} in total"
+  },
+  "WeddingPlaces": {
+    "all": "All",
+    "yerevanInset": "Yerevan",
+    "route": "Directions",
+    "openInMaps": "Open in Google Maps",
+    "count": "Showing: {count}",
+    "mapAria": "Map of Armenia by region",
+    "attribution": "Region boundaries: geoBoundaries (CC BY 4.0). Coordinates: © OpenStreetMap contributors.",
+    "kind": {
+      "monastery": "Monastery",
+      "church": "Church",
+      "cathedral": "Cathedral"
+    },
+    "century": "{c} c.",
+    "unesco": "UNESCO",
+    "office": "Civil registry office",
+    "home": "Home"
+  },
+  "ChurchesPage": {
+    "metaTitle": "Wedding Churches in Armenia — Map of Churches and Monasteries",
+    "metaDescription": "A map of churches and monasteries in Armenia for your church wedding: Yerevan, Etchmiadzin, Khor Virap, Tatev, Haghartsin and more. Addresses, directions and tips on choosing.",
+    "eyebrow": "Guide · Church wedding",
+    "title": "Wedding churches in Armenia",
+    "description": "From Yerevan's cathedrals to monasteries above mountain gorges — {count} churches on one map. Pick a region and get directions in one tap.",
+    "stats": {
+      "churches": "churches and monasteries",
+      "marzes": "regions",
+      "unesco": "UNESCO World Heritage"
+    },
+    "seo": {
+      "eyebrow": "How to choose",
+      "title": "The city, Etchmiadzin or a monastery in the mountains",
+      "items": {
+        "city": {
+          "title": "A wedding in Yerevan",
+          "text": "A city church is the easiest choice for logistics: guests don't travel far, and the banquet hall is usually 15–30 minutes away. Saint Gregory the Illuminator Cathedral holds the most guests, while Katoghike and Zoravor are intimate and suit a ceremony for close family."
+        },
+        "etchmiadzin": {
+          "title": "Etchmiadzin",
+          "text": "Vagharshapat, the spiritual centre of the Armenian Apostolic Church, is half an hour from Yerevan. The churches of Hripsime, Gayane and Shoghakat are UNESCO World Heritage sites: a solemn ceremony and beautiful photos in the monastery courtyards."
+        },
+        "mountains": {
+          "title": "Monasteries outside the city",
+          "text": "Khor Virap with Ararat behind it, Haghartsin in the Dilijan forest, Tatev above its gorge — photos you can't recreate in the city. Allow for the drive: Tatev is about four hours from Yerevan, so distant ceremonies are often paired with a nearby reception or a destination wedding."
+        },
+        "practical": {
+          "title": "What to ask in advance",
+          "text": "The ceremony schedule on your date, the church's capacity, its rules for photo and video inside, parking for the wedding cars, and the road in bad weather: some mountain monasteries are reached by narrow switchbacks."
+        }
+      }
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Church wedding FAQ",
+      "items": {
+        "cost": {
+          "q": "How much does a church wedding in Armenia cost?",
+          "a": "There is no single price list: in most churches it is a donation, agreed with the parish priest or the parish office when you book."
+        },
+        "registry": {
+          "q": "Do we need a civil registration before the church wedding?",
+          "a": "A church wedding does not replace civil registration — legally, a marriage exists only once it is registered, and some parishes ask for the marriage certificate before the ceremony. See our <registry>map of registry offices in Armenia</registry>."
+        },
+        "booking": {
+          "q": "How far ahead should we book?",
+          "a": "In season, May to October, popular churches are booked up for weekends well ahead — book 2–3 months in advance. On weekdays and off-season a few weeks is usually enough."
+        },
+        "photo": {
+          "q": "Can the ceremony be photographed?",
+          "a": "Usually yes, but each church has its own rules: some ask for no flash, some limit movement near the altar. An experienced <photographers>wedding photographer</photographers> knows these rules in advance."
+        },
+        "documents": {
+          "q": "What documents are needed?",
+          "a": "Usually passports, baptism certificates and, after a previous marriage, proof of divorce. More in our article <article>on the Armenian church wedding</article>."
+        }
+      }
+    },
+    "cta": {
+      "title": "Planning a church wedding?",
+      "desc": "Photographers, decor, wedding cars and hosts — in the Taran Taran catalogue.",
+      "button": "Open the catalogue"
+    }
+  },
+  "RegistryOfficesPage": {
+    "metaTitle": "Civil Registry Offices in Armenia — Addresses, Phones and Map",
+    "metaDescription": "Every civil registry office in Armenia on one map: the Wedding Palace and Yerevan's district offices, plus Gyumri, Vanadzor, Dilijan and other towns. Addresses, phones and directions.",
+    "eyebrow": "Guide · Civil marriage",
+    "title": "Registry offices in Armenia on a map",
+    "description": "{count} civil registry offices across every region, including the Wedding Palace in Yerevan. Addresses, phones and directions in one tap.",
+    "stats": {
+      "offices": "registry offices",
+      "marzes": "regions",
+      "yerevan": "in Yerevan"
+    },
+    "featured": {
+      "eyebrow": "Yerevan",
+      "text": "The capital's most ceremonial registry office: grand interiors and a beautiful staircase for your first photos as a married couple. On popular dates, agree the ceremony time well ahead."
+    },
+    "seo": {
+      "eyebrow": "How it works",
+      "title": "Registering a marriage in Armenia",
+      "items": {
+        "apply": {
+          "title": "The application",
+          "text": "Both partners apply in person. Under Armenia's Family Code, the marriage is registered one month after the application; for good reason the wait can be shortened."
+        },
+        "documents": {
+          "title": "Documents",
+          "text": "Both passports, the receipt for the state fee and, if either partner was married before, proof of divorce. Foreign citizens need translations into Armenian and legalisation — check the exact list with the office."
+        },
+        "ceremony": {
+          "title": "A ceremonial registration",
+          "text": "You can simply sign the register or hold a ceremony with guests. On popular dates ceremonies follow one another, so agree the time for photos outside with your photographer."
+        },
+        "church": {
+          "title": "Registry office and church",
+          "text": "Legally, a marriage is concluded at the registry office; a church wedding is a sacrament. Many couples register a few days before the wedding and marry in church on the big day."
+        }
+      }
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Registry office FAQ",
+      "items": {
+        "anyOffice": {
+          "q": "Can we apply outside our place of residence?",
+          "a": "As a rule, yes — any registry office accepts applications. Procedures change, so call the office you have chosen before you go."
+        },
+        "wait": {
+          "q": "How long after applying is the marriage registered?",
+          "a": "Usually one month. The wait can be shortened for good reason, such as pregnancy or the birth of a child."
+        },
+        "foreigners": {
+          "q": "Can foreigners marry in Armenia?",
+          "a": "Yes, with a passport and proof of being unmarried, translated into Armenian and legalised. The list depends on the country — check it with the office."
+        },
+        "church": {
+          "q": "Where can we have a church wedding?",
+          "a": "Churches and monasteries across Armenia are on our <churches>map of wedding churches</churches>."
+        },
+        "contacts": {
+          "q": "Are the phone numbers up to date?",
+          "a": "The addresses and phones come from the Ministry of Justice of Armenia website (December 2026). Call before you go all the same: opening hours and addresses do change."
+        }
+      }
+    },
+    "cta": {
+      "title": "After the registry office — the party",
+      "desc": "Banquet halls, hosts, musicians and photographers — in the Taran Taran catalogue.",
+      "button": "Open the catalogue"
+    }
+  },
+  "PlacesTeaser": {
+    "eyebrow": "Where to marry",
+    "title": "Churches and registry offices on the map",
+    "description": "Every church for a wedding and every civil registry office in Armenia, with addresses, phones and directions.",
+    "churches": "Churches for a wedding",
+    "churchesText": "{count} churches and monasteries, from Yerevan's cathedrals to Tatev and Geghard.",
+    "offices": "Registry offices in Armenia",
+    "officesText": "{count} civil registry offices across every marz, plus the Wedding Palace in Yerevan.",
+    "cta": "Open the map",
+    "onMap": "{count} on the map"
   }
 }

@@ -12,7 +12,18 @@ import { WHATSAPP_URL } from "@/shared/config/site";
 const SECTIONS = [
   {
     key: "couples",
-    items: ["cost", "contact", "afterRequest", "noReply", "booking", "vetting", "regions", "discount", "data"],
+    items: [
+      "cost",
+      "contact",
+      "afterRequest",
+      "noReply",
+      "booking",
+      "vetting",
+      "regions",
+      "places",
+      "discount",
+      "data",
+    ],
   },
   { key: "vendors", items: ["join", "price", "leads", "edit", "advertising", "stats"] },
 ] as const;
@@ -38,6 +49,16 @@ const answerLinks = {
   ),
   advertise: (chunks: ReactNode) => (
     <Link href="/for-vendors" className={linkClass}>
+      {chunks}
+    </Link>
+  ),
+  churches: (chunks: ReactNode) => (
+    <Link href="/wedding-churches" className={linkClass}>
+      {chunks}
+    </Link>
+  ),
+  registry: (chunks: ReactNode) => (
+    <Link href="/registry-offices" className={linkClass}>
       {chunks}
     </Link>
   ),

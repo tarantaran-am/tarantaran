@@ -20,6 +20,8 @@ const STATIC_PATHS = [
   "/blog",
   "/faq",
   "/invitations/new",
+  "/wedding-churches",
+  "/registry-offices",
 ];
 
 // Every language version is an entry of its own, each listing all the others (what Google asks for); search engines
