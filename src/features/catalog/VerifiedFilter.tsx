@@ -17,8 +17,8 @@ export function VerifiedFilter({ verified }: { verified: boolean }) {
         onChange={(event) => setSearchParams({ verified: event.target.checked ? "1" : undefined })}
         className="size-4 accent-primary"
       />
-      <BadgeCheck className="size-4 fill-primary text-primary-foreground" aria-hidden />
       {t("label")}
+      <BadgeCheck className="size-4 fill-primary text-primary-foreground" aria-hidden />
     </label>
   );
 }
