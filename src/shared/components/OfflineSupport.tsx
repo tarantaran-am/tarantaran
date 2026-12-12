@@ -250,6 +250,9 @@ function useWaitingWorker() {
 // next visit registers it); a bad status or MIME type of /sw.js, on the other hand, is ours to fix.
 function isFaultOfOurs(error: unknown): boolean {
   if (error instanceof DOMException && error.name === "SecurityError") return false;
+  // Google's renderer (Googlebot, GoogleOther) stubs register() with a plain Error("Rejected"): crawlers
+  // get no worker, by design.
+  if (error instanceof Error && error.message === "Rejected") return false;
   if (!navigator.onLine) return false;
   return !(error instanceof Error && /unknown error occurred when fetching the script/i.test(error.message));
 }

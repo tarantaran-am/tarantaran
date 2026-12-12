@@ -416,6 +416,9 @@ async function report(error, context = {}) {
   const message = (error && error.message) || String(error);
   // A fetch that fails without a connection is how offline looks, not a fault.
   if (name === "TypeError" && /fetch|network|load failed/i.test(message)) return;
+  // Nor is a body cut off mid-download: cache.put() reads the whole response and Chrome then rejects
+  // with a DOMException named NetworkError ("Cache.put() encountered a network error").
+  if (name === "NetworkError") return;
   const key = `${name}: ${message}`;
   if (reported.has(key)) return;
   reported.add(key);
