@@ -7,12 +7,10 @@ import { requireAdmin } from "@/features/admin/auth/dal";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
 import { AdminFilters } from "@/features/admin/AdminFilters";
 import { ClaimLink } from "./ClaimLink";
-import { MessagedCheckbox } from "./MessagedCheckbox";
 import {
   getVendorOptions,
   listVendors,
   type VendorListFilters,
-  type VendorMessagedFilter,
   type VendorStatusFilter,
   type VendorVerificationFilter,
 } from "./queries";
@@ -31,13 +29,6 @@ const VERIFICATION_OPTIONS: { value: VendorVerificationFilter; label: string }[]
   { value: "unverified", label: "Не подтверждённые" },
 ];
 
-// The checkbox in the "Сообщение" column; only unverified vendors have it.
-const MESSAGED_OPTIONS: { value: VendorMessagedFilter; label: string }[] = [
-  { value: "all", label: "Писал и не писал" },
-  { value: "no", label: "Не писал" },
-  { value: "yes", label: "Написал" },
-];
-
 export async function VendorListScreen({ filters, sort }: { filters: VendorListFilters; sort: VendorSort }) {
   await requireAdmin();
   const [found, options] = await Promise.all([listVendors(filters), getVendorOptions()]);
@@ -46,11 +37,7 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
     [vendor.category, ...vendor.extraCategories].map((c) => categoryLabel.get(c)).join(", ");
   const vendors = sortVendors(found, sort, categoryText);
   const filtered = Boolean(
-    filters.query ||
-    filters.category ||
-    filters.status !== "all" ||
-    filters.verification !== "all" ||
-    filters.messaged !== "all",
+    filters.query || filters.category || filters.status !== "all" || filters.verification !== "all",
   );
 
   return (
@@ -83,13 +70,6 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
             options: VERIFICATION_OPTIONS,
             value: filters.verification,
           },
-          {
-            kind: "select",
-            name: "messaged",
-            label: "Сообщение",
-            options: MESSAGED_OPTIONS,
-            value: filters.messaged,
-          },
         ]}
       >
         {/* Keep the sort when a filter changes: the filters rebuild the URL from this form. */}
@@ -118,7 +98,6 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                 <SortHeader column="photos" label="Фото" filters={filters} sort={sort} alignRight />
                 <SortHeader column="leads" label="Заявки" filters={filters} sort={sort} alignRight />
                 <SortHeader column="status" label="Статус" filters={filters} sort={sort} />
-                <SortHeader column="messaged" label="Сообщение" filters={filters} sort={sort} />
                 <SortHeader column="owner" label="Владелец" filters={filters} sort={sort} />
               </tr>
             </thead>
@@ -151,11 +130,6 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                         </span>
                       )}
                     </div>
-                  </td>
-                  <td className="px-5 py-3">
-                    {!vendor.isVerified && !vendor.removalRequestedAt && (
-                      <MessagedCheckbox vendorId={vendor.id} messagedAt={vendor.messagedAt} />
-                    )}
                   </td>
                   <td className="px-5 py-3">
                     {vendor.application ? (
@@ -207,7 +181,6 @@ function SortHeader({
   if (filters.category) params.set("category", filters.category);
   if (filters.status !== "all") params.set("status", filters.status);
   if (filters.verification !== "all") params.set("verified", filters.verification);
-  if (filters.messaged !== "all") params.set("messaged", filters.messaged);
   params.set("sort", next.column);
   params.set("dir", next.direction);
   const Icon = active === "asc" ? ArrowUp : active === "desc" ? ArrowDown : ArrowUpDown;

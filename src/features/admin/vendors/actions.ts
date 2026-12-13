@@ -127,10 +127,3 @@ export async function releaseVendor(vendorId: string): Promise<void> {
   revalidatePath("/admin", "layout");
   revalidatePath("/[locale]/account", "page");
 }
-
-// The "messaged" tick in the vendor list: only a note for the admin, so no public page changes.
-export async function setVendorMessaged(vendorId: string, messaged: boolean): Promise<void> {
-  await requireAdmin();
-  await prisma.vendor.updateMany({ where: { id: vendorId }, data: { messagedAt: messaged ? new Date() : null } });
-  revalidatePath("/admin/vendors");
-}

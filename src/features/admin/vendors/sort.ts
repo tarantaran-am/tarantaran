@@ -1,7 +1,7 @@
 // Sorting of the admin vendor table by a column header. It lives in the URL (?sort=&dir=) next to the
 // filters; with no sort the list keeps the query's own order (newest first).
 
-export const VENDOR_SORT_COLUMNS = ["name", "category", "photos", "leads", "status", "messaged", "owner"] as const;
+export const VENDOR_SORT_COLUMNS = ["name", "category", "photos", "leads", "status", "owner"] as const;
 
 export type VendorSortColumn = (typeof VENDOR_SORT_COLUMNS)[number];
 export type SortDirection = "asc" | "desc";
@@ -14,7 +14,6 @@ export const FIRST_DIRECTION: Record<VendorSortColumn, SortDirection> = {
   photos: "desc",
   leads: "desc",
   status: "asc",
-  messaged: "asc",
   owner: "asc",
 };
 
@@ -35,7 +34,6 @@ type SortableVendor = {
   nameRu: string;
   isPublished: boolean;
   isVerified: boolean;
-  messagedAt: Date | null;
   removalRequestedAt: Date | null;
   claimToken: string | null;
   application: { account: { email: string } } | null;
@@ -77,10 +75,6 @@ export function sortVendors<T extends SortableVendor>(
       case "status":
         // On the site, then hidden, then asked to be removed; confirmed ones first within each.
         return [vendor.removalRequestedAt ? 2 : vendor.isPublished ? 0 : 1, vendor.isVerified ? 0 : 1];
-      case "messaged":
-        // Not messaged, then messaged (oldest first); rows without the checkbox at the end.
-        if (vendor.isVerified || vendor.removalRequestedAt) return [2, 0];
-        return vendor.messagedAt ? [1, vendor.messagedAt.getTime()] : [0, 0];
       case "owner":
         // Accounts by e-mail, then cards with only a handover link, then no owner at all.
         if (vendor.application) return [0, vendor.application.account.email];

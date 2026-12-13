@@ -13,16 +13,11 @@ export type VendorStatusFilter = "all" | "published" | "hidden" | "removal";
 
 export type VendorVerificationFilter = "all" | "verified" | "unverified";
 
-// Whether the admin has messaged a vendor yet. Only unverified vendors have that checkbox, so both
-// "yes" and "no" list unverified vendors only.
-export type VendorMessagedFilter = "all" | "yes" | "no";
-
 export type VendorListFilters = {
   query: string;
   category: string;
   status: VendorStatusFilter;
   verification: VendorVerificationFilter;
-  messaged: VendorMessagedFilter;
 };
 
 const STATUS_WHERE: Record<VendorStatusFilter, Prisma.VendorWhereInput> = {
@@ -38,22 +33,15 @@ const VERIFICATION_WHERE: Record<VendorVerificationFilter, Prisma.VendorWhereInp
   unverified: { isVerified: false },
 };
 
-const MESSAGED_WHERE: Record<VendorMessagedFilter, Prisma.VendorWhereInput> = {
-  all: {},
-  yes: { isVerified: false, messagedAt: { not: null } },
-  no: { isVerified: false, messagedAt: null },
-};
-
-export async function listVendors({ query, category, status, verification, messaged }: VendorListFilters) {
+export async function listVendors({ query, category, status, verification }: VendorListFilters) {
   await requireAdmin();
 
-  // AND keeps the filters from overwriting each other's keys (verification and messaged both set isVerified).
+  // AND keeps the filters from overwriting each other's keys.
   const where: Prisma.VendorWhereInput = {
     AND: [
       isCategory(category) ? { OR: [{ category }, { extraCategories: { has: category } }] } : {},
       STATUS_WHERE[status],
       VERIFICATION_WHERE[verification],
-      MESSAGED_WHERE[messaged],
       query
         ? {
             OR: [
@@ -78,7 +66,6 @@ export async function listVendors({ query, category, status, verification, messa
       extraCategories: true,
       isPublished: true,
       isVerified: true,
-      messagedAt: true,
       removalRequestedAt: true,
       marzes: true,
       claimToken: true,
