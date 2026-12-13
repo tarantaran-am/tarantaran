@@ -4,7 +4,7 @@ import { buildVendorReport } from "./report";
 import type { VendorStats } from "./queries";
 
 const row: VendorStats = {
-  vendor: { id: "1", nameRu: "REC Agency", slug: "REC_agency", category: "reels", isPublished: true },
+  vendor: { id: "1", nameRu: "REC Agency", slug: "REC_agency", category: "reels", hiddenAt: null },
   reveals: 12,
   clicks: { instagram: 5, facebook: 0, tiktok: 0, telegram: 0, whatsapp: 3, website: 1 },
   totalClicks: 9,

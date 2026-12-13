@@ -93,7 +93,7 @@ function OwnerBlock({
                 : "Ссылки нет."}
             </p>
           </div>
-          {claimToken && <ClaimLink token={claimToken} />}
+          {claimToken && <ClaimLink token={claimToken} withMessage />}
         </>
       )}
     </section>

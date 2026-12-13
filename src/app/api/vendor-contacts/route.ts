@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { routing } from "@/i18n/routing";
 import { prisma } from "@/shared/lib/db";
+import { SHOWN_VENDOR } from "@/shared/lib/vendor-status";
 import { clientIp } from "@/shared/lib/client-ip";
 import { saltedHash } from "@/shared/lib/salted-hash";
 import { isProductionDeployment } from "@/shared/config/deployment";
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
   const { vendorId, kind, locale } = parsed.data;
 
   const vendor = await prisma.vendor.findFirst({
-    where: { id: vendorId, isPublished: true },
+    where: { id: vendorId, ...SHOWN_VENDOR },
     select: { id: true },
   });
   if (!vendor) return new Response(null, { status: 404 });

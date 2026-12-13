@@ -7,6 +7,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { SOCIAL_LABELS, SOCIAL_NETWORKS } from "@/shared/config/social";
 import { saveVendor, type VendorFormState } from "./actions";
+import { DateMark } from "./DateMark";
 import { VENDOR_FIELD_ERRORS, type VendorField, type VendorFormValues } from "./schema";
 import type { VendorOptions } from "./queries";
 
@@ -24,8 +25,9 @@ const EMPTY_VALUES: VendorFormValues = {
   address: "",
   marzes: [],
   isPublished: false,
-  isVerified: false,
-  removalRequested: false,
+  verifiedOn: "",
+  removalRequestedOn: "",
+  awaitingReplyOn: "",
   ...(Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, ""])) as Record<
     (typeof SOCIAL_NETWORKS)[number],
     string
@@ -212,35 +214,27 @@ export function VendorForm({
           />
           Показывать на сайте
         </label>
-        <label className="flex cursor-pointer items-start gap-3 text-sm text-foreground">
-          <input
-            type="checkbox"
-            name="isVerified"
-            defaultChecked={values.isVerified}
-            className="mt-0.5 size-4 accent-foreground"
-          />
-          <span>
-            Подтверждён
-            <span className="block text-xs text-muted-foreground">
-              Лично связались и договорились о размещении. На сайте рядом с названием появится галочка.
-            </span>
-          </span>
-        </label>
-        <label className="flex cursor-pointer items-start gap-3 text-sm text-foreground">
-          <input
-            type="checkbox"
-            name="removalRequested"
-            defaultChecked={values.removalRequested}
-            className="mt-0.5 size-4 accent-destructive"
-          />
-          <span>
-            Просил удалить профиль
-            <span className="block text-xs text-muted-foreground">
-              Карточка остаётся в базе скрытой и с пометкой, чтобы его случайно не добавили снова. Пока галочка стоит,
-              на сайте карточка не появится.
-            </span>
-          </span>
-        </label>
+        <DateMark
+          name="verifiedOn"
+          label="Подтверждён"
+          hint="Сам подал анкету или ответил и согласился на размещение. На сайте рядом с названием появится галочка."
+          defaultValue={values.verifiedOn}
+          error={error("verifiedOn")}
+        />
+        <DateMark
+          name="removalRequestedOn"
+          label="Просил удалить профиль"
+          hint="Только пометка: карточку не удаляем, чтобы его случайно не добавили снова. Убрать с сайта — снимите «Показывать на сайте»."
+          defaultValue={values.removalRequestedOn}
+          error={error("removalRequestedOn")}
+        />
+        <DateMark
+          name="awaitingReplyOn"
+          label="Жду ответа"
+          hint="Когда написал подрядчику. Ответил — снимите. Только пометка для админки."
+          defaultValue={values.awaitingReplyOn}
+          error={error("awaitingReplyOn")}
+        />
       </Section>
 
       <div className="sticky bottom-0 -mx-6 flex items-center gap-4 border-t border-border bg-background/95 px-6 py-4 lg:-mx-12 lg:px-12">

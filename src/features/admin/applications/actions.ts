@@ -110,7 +110,7 @@ function createCard(id: string, slug: string, adminMessage: string | null): Prom
         ...cardFields(application),
         slug,
         extraCategories: application.extraCategory ? [application.extraCategory] : [],
-        isPublished: false,
+        hiddenAt: new Date(),
         // The card is the applicant's from the start: no personal link to hand it over.
         claimToken: null,
         photos: {

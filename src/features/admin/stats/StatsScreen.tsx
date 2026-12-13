@@ -50,7 +50,7 @@ export async function StatsScreen({ period }: { period: Period }) {
                   >
                     {row.vendor.nameRu}
                   </Link>
-                  {!row.vendor.isPublished && <span className="ml-2 text-xs text-muted-foreground">скрыт</span>}
+                  {row.vendor.hiddenAt && <span className="ml-2 text-xs text-muted-foreground">скрыт</span>}
                 </td>
                 <td className="px-5 py-3 text-right tabular-nums">{row.reveals}</td>
                 <td className="px-5 py-3 text-right">

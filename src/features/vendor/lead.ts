@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/shared/lib/db";
+import { SHOWN_VENDOR } from "@/shared/lib/vendor-status";
 import { formatFullPhone } from "@/shared/lib/phone";
 import type { Locale } from "@/shared/model/types";
 import { checkLead, type LeadField, type LeadValues } from "./lead-form";
@@ -37,7 +38,7 @@ export async function createLead(
   if (recent >= RATE_LIMIT.max) return { status: "limited" };
 
   const vendor = await prisma.vendor.findFirst({
-    where: { id: vendorId, isPublished: true },
+    where: { id: vendorId, ...SHOWN_VENDOR },
     select: { id: true, slug: true, category: true, nameRu: true, phone: true, whatsapp: true, telegram: true },
   });
   if (!vendor) return { status: "missing" };

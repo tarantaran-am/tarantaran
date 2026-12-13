@@ -9,6 +9,7 @@ import { isMarz, type MarzSlug } from "@/shared/config/marz";
 import { isCategory, type CategorySlug } from "@/shared/config/category";
 import { SOCIAL_NETWORKS, socialUrl } from "@/shared/config/social";
 import type { Locale, Vendor } from "@/shared/model/types";
+import { SHOWN_VENDOR, VERIFIED_VENDOR } from "@/shared/lib/vendor-status";
 
 type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 const _marzMatchesSchema: Exact<MarzSlug, Marz> = true;
@@ -51,7 +52,7 @@ type VendorRow = {
   website: string | null;
   category: CategoryEnum;
   extraCategories: CategoryEnum[];
-  isVerified: boolean;
+  verifiedAt: Date | null;
   photos: PhotoRow[];
 };
 
@@ -75,7 +76,7 @@ const vendorSelect = {
   website: true,
   category: true,
   extraCategories: true,
-  isVerified: true,
+  verifiedAt: true,
   photos: {
     where: { isApproved: true },
     orderBy: { sortOrder: "asc" },
@@ -103,13 +104,13 @@ function toVendor(row: VendorRow, locale: Locale): Vendor {
     ),
     cover,
     photos: row.photos.map((p) => p.blobUrl),
-    isVerified: row.isVerified,
+    isVerified: row.verifiedAt !== null,
   };
 }
 
 export const getVendorCountByCategory = cache(async (): Promise<Partial<Record<CategorySlug, number>>> => {
   const rows = await prisma.vendor.findMany({
-    where: { isPublished: true },
+    where: SHOWN_VENDOR,
     select: { category: true, extraCategories: true },
   });
   const counts: Partial<Record<CategorySlug, number>> = {};
@@ -119,9 +120,7 @@ export const getVendorCountByCategory = cache(async (): Promise<Partial<Record<C
   return counts;
 });
 
-export const getPublishedVendorCount = cache(async (): Promise<number> =>
-  prisma.vendor.count({ where: { isPublished: true } }),
-);
+export const getPublishedVendorCount = cache(async (): Promise<number> => prisma.vendor.count({ where: SHOWN_VENDOR }));
 
 export type VendorFilters = {
   marz?: string;
@@ -129,8 +128,7 @@ export type VendorFilters = {
   page?: number;
 };
 
-const verifiedWhere = (verified: boolean | undefined): Prisma.VendorWhereInput =>
-  verified ? { isVerified: true } : {};
+const verifiedWhere = (verified: boolean | undefined): Prisma.VendorWhereInput => (verified ? VERIFIED_VENDOR : {});
 
 export type VendorPage = {
   vendors: Vendor[];
@@ -163,7 +161,8 @@ async function findVendorPage(
 ): Promise<VendorPage> {
   const page = normalizePage(requestedPage);
   // The rotation order can't be expressed in Prisma's orderBy, so rank the matching ids here and load only the page.
-  const candidates = await prisma.vendor.findMany({ where, select: { id: true, isVerified: true } });
+  const found = await prisma.vendor.findMany({ where, select: { id: true, verifiedAt: true } });
+  const candidates = found.map(({ id, verifiedAt }) => ({ id, isVerified: verifiedAt !== null }));
   const total = candidates.length;
   const pageIds = rotationOrder(candidates, rotationSeed(new Date())).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const rows =
@@ -187,7 +186,7 @@ export async function getVendorsByCategory(
 ): Promise<VendorPage> {
   return findVendorPage(
     {
-      isPublished: true,
+      ...SHOWN_VENDOR,
       ...inCategories([categorySlug]),
       ...marzWhere(filters.marz),
       ...verifiedWhere(filters.verified),
@@ -200,7 +199,7 @@ export async function getVendorsByCategory(
 export const getVendor = cache(
   async (categorySlug: CategorySlug, slug: string, locale: Locale): Promise<Vendor | undefined> => {
     const row = await prisma.vendor.findFirst({
-      where: { slug, isPublished: true, category: categorySlug },
+      where: { slug, category: categorySlug, ...SHOWN_VENDOR },
       select: vendorSelect,
     });
     return row ? toVendor(row, locale) : undefined;
@@ -228,7 +227,7 @@ export async function getCatalogVendors(locale: Locale, filters: CatalogFilters 
   const query = normalizeQuery(filters.query);
   return findVendorPage(
     {
-      isPublished: true,
+      ...SHOWN_VENDOR,
       ...marzWhere(filters.marz),
       ...categoriesWhere(filters.categories),
       ...verifiedWhere(filters.verified),
@@ -245,7 +244,7 @@ export async function getCatalogVendors(locale: Locale, filters: CatalogFilters 
 
 export async function getVendorPaths(): Promise<{ category: CategorySlug; slug: string }[]> {
   const rows = await prisma.vendor.findMany({
-    where: { isPublished: true },
+    where: SHOWN_VENDOR,
     select: { slug: true, category: true },
   });
   return rows.map((r) => ({ category: r.category, slug: r.slug }));
@@ -254,7 +253,7 @@ export async function getVendorPaths(): Promise<{ category: CategorySlug; slug: 
 // A couple's saved vendors, the latest first. Vendors taken down since are left out, not shown broken.
 export async function getFavoriteVendors(accountId: string, locale: Locale): Promise<Vendor[]> {
   const rows = await prisma.favorite.findMany({
-    where: { accountId, vendor: { isPublished: true } },
+    where: { accountId, vendor: SHOWN_VENDOR },
     orderBy: { createdAt: "desc" },
     select: { vendor: { select: vendorSelect } },
   });

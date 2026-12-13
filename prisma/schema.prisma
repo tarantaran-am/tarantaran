@@ -94,15 +94,19 @@ model Vendor {
   telegram           String?
   whatsapp           String?
   website            String?
-  isPublished        Boolean            @default(true) @map("is_published")
-  /// Set by an admin after personally contacting the vendor and agreeing on the listing; shown as a badge.
-  isVerified         Boolean            @default(false) @map("is_verified")
-  /// When the admin messaged the vendor that they are listed on the site: a note for the admin, on the way
-  /// to verifying them. Not shown anywhere on the site.
-  messagedAt         DateTime?          @map("messaged_at")
-  /// When the vendor asked to be taken off the site. The card stays, hidden and marked, instead of being
-  /// deleted, so the same vendor is never added again by mistake. A marked card can't be published.
+  // Each of these is a separate fact with the date it became true, and none depends on another: a
+  // vendor can be marked as asking to be removed and still be on the site until the admin hides them.
+  /// When the admin took the card off the site; null while it is shown.
+  hiddenAt           DateTime?          @map("hidden_at")
+  /// When an admin confirmed the vendor: they applied themselves, or answered the admin and agreed to the
+  /// listing. Shown as a badge, and such vendors come first in the catalog.
+  verifiedAt         DateTime?          @map("verified_at")
+  /// When the vendor asked to be taken off the site: a note for the admin. The card is kept instead of
+  /// being deleted, so the same vendor is never added again by mistake.
   removalRequestedAt DateTime?          @map("removal_requested_at")
+  /// When the admin messaged the vendor and started waiting for an answer; cleared once they answer.
+  /// Only a note for the admin.
+  awaitingReplyAt    DateTime?          @map("awaiting_reply_at")
   /// The vendor's personal link (/claim/<token>) while no account owns the card: whoever signs in by it
   /// becomes the owner, and it is cleared. A card's owner is the account whose application points at it.
   claimToken         String?            @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)")) @map("claim_token")
@@ -113,7 +117,7 @@ model Vendor {
   favorites          Favorite[]
   application        VendorApplication?
 
-  @@index([category, isPublished])
+  @@index([category, hiddenAt])
   @@index([extraCategories], type: Gin)
   @@map("vendors")
 }

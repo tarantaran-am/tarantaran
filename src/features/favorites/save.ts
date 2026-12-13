@@ -2,11 +2,12 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { AccountRole } from "@/generated/prisma/enums";
 import { prisma } from "@/shared/lib/db";
+import { SHOWN_VENDOR } from "@/shared/lib/vendor-status";
 import { PENDING_FAVORITE_COOKIE, parsePendingFavorite } from "./pending";
 
 // A repeated heart press keeps the one row. An unknown id finds no vendor: ids are plain text.
 export async function saveFavorite(accountId: string, vendorId: string): Promise<void> {
-  const vendor = await prisma.vendor.findFirst({ where: { id: vendorId, isPublished: true }, select: { id: true } });
+  const vendor = await prisma.vendor.findFirst({ where: { id: vendorId, ...SHOWN_VENDOR }, select: { id: true } });
   if (!vendor) return;
   await prisma.favorite.createMany({ data: [{ accountId, vendorId }], skipDuplicates: true });
 }

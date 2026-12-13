@@ -9,6 +9,7 @@ import { requireAdmin } from "@/features/admin/auth/dal";
 import { refreshPublicPages } from "@/features/admin/revalidate";
 import { bucketStorage } from "@/shared/lib/storage";
 import { newClaimToken } from "@/features/vendor-claim/claim";
+import { dateFor, dateFromDay } from "@/shared/lib/vendor-status";
 import { VENDOR_TEXT_FIELDS, vendorSchema, type VendorField, type VendorFormValues } from "./schema";
 
 export type VendorFormState =
@@ -31,8 +32,9 @@ function readForm(formData: FormData): VendorFormValues {
     extraCategories: formData.getAll("extraCategories").filter((value): value is string => typeof value === "string"),
     marzes: formData.getAll("marzes").filter((value): value is string => typeof value === "string"),
     isPublished: formData.get("isPublished") === "on",
-    isVerified: formData.get("isVerified") === "on",
-    removalRequested: formData.get("removalRequested") === "on",
+    verifiedOn: text("verifiedOn"),
+    removalRequestedOn: text("removalRequestedOn"),
+    awaitingReplyOn: text("awaitingReplyOn"),
   };
 }
 
@@ -51,17 +53,22 @@ export async function saveVendor(
     return { status: "invalid", values, invalid };
   }
 
-  // A vendor who asked to be taken off the site stays hidden: the mark keeps its first date.
-  const { removalRequested, ...fields } = parsed.data;
-  let removalRequestedAt: Date | null = null;
-  if (removalRequested) {
-    const current = vendorId
-      ? await prisma.vendor.findUnique({ where: { id: vendorId }, select: { removalRequestedAt: true } })
-      : null;
-    removalRequestedAt = current?.removalRequestedAt ?? new Date();
-  }
-  const data = { ...fields, isPublished: removalRequested ? false : fields.isPublished, removalRequestedAt };
-  const saved = { ...values, isPublished: data.isPublished };
+  // Each mark is a separate dated fact; none changes another. One left as it was keeps its stored moment.
+  const { isPublished, verifiedOn, removalRequestedOn, awaitingReplyOn, ...fields } = parsed.data;
+  const current = vendorId
+    ? await prisma.vendor.findUnique({
+        where: { id: vendorId },
+        select: { hiddenAt: true, verifiedAt: true, removalRequestedAt: true, awaitingReplyAt: true },
+      })
+    : null;
+  const now = new Date();
+  const data = {
+    ...fields,
+    hiddenAt: dateFor(!isPublished, current?.hiddenAt, now),
+    verifiedAt: dateFromDay(verifiedOn, current?.verifiedAt),
+    removalRequestedAt: dateFromDay(removalRequestedOn, current?.removalRequestedAt),
+    awaitingReplyAt: dateFromDay(awaitingReplyOn, current?.awaitingReplyAt),
+  };
 
   let id = vendorId;
   try {
@@ -80,7 +87,7 @@ export async function saveVendor(
 
   refreshPublicPages();
   if (!vendorId) redirect(`/admin/vendors/${id}`);
-  return { status: "saved", values: saved };
+  return { status: "saved", values };
 }
 
 // Removes the vendor for good: photos, contact stats, leads and favorites go with it (cascade),
