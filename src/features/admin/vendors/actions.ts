@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as Sentry from "@sentry/nextjs";
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type OutreachStatus } from "@/generated/prisma/client";
 import { prisma } from "@/shared/lib/db";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { refreshPublicPages } from "@/features/admin/revalidate";
 import { bucketStorage } from "@/shared/lib/storage";
 import { newClaimToken } from "@/features/vendor-claim/claim";
+import { OUTREACH_STATUSES } from "./outreach";
 import { VENDOR_TEXT_FIELDS, vendorSchema, type VendorField, type VendorFormValues } from "./schema";
 
 export type VendorFormState =
@@ -31,7 +32,6 @@ function readForm(formData: FormData): VendorFormValues {
     extraCategories: formData.getAll("extraCategories").filter((value): value is string => typeof value === "string"),
     marzes: formData.getAll("marzes").filter((value): value is string => typeof value === "string"),
     isPublished: formData.get("isPublished") === "on",
-    isVerified: formData.get("isVerified") === "on",
   };
 }
 
@@ -100,23 +100,43 @@ export async function releaseVendor(vendorId: string): Promise<void> {
   revalidatePath("/[locale]/account", "page");
 }
 
-// The vendor asked to be taken off the site. The card is kept so the same vendor is never added again by
-// mistake, but it is hidden, loses the badge and the personal link, and its photos are deleted: from the
-// card, from the owner's proposal, and from Storage. An owner stays linked and sees in the account that the
-// page was removed at their request; they can no longer edit it.
-export async function removeVendorOnRequest(vendorId: string): Promise<void> {
+// The status of the admin's contact with the vendor, set on the vendor's page. Only "agreed" changes the
+// public pages by itself (the badge and the catalog order); moving to or from "declined" does more.
+export async function setVendorOutreach(vendorId: string, status: OutreachStatus): Promise<void> {
   await requireAdmin();
+  if (!OUTREACH_STATUSES.includes(status)) return;
   const vendor = await prisma.vendor.findUnique({
     where: { id: vendorId },
-    select: { photos: { select: { blobUrl: true } }, application: { select: { id: true, photoUrls: true } } },
+    select: {
+      outreachStatus: true,
+      photos: { select: { blobUrl: true } },
+      application: { select: { id: true, photoUrls: true } },
+    },
   });
-  if (!vendor) return;
+  if (!vendor || vendor.outreachStatus === status) return;
 
+  if (status === "declined") await decline(vendorId, vendor);
+  else if (vendor.outreachStatus === "declined") await undecline(vendorId, status, Boolean(vendor.application));
+  else await prisma.vendor.update({ where: { id: vendorId }, data: { outreachStatus: status } });
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/[locale]/account", "page");
+  refreshPublicPages();
+}
+
+// The vendor doesn't want to be on the site. The card is kept so the same vendor is never added again by
+// mistake, but it is hidden, loses the personal link, and its photos are deleted: from the card, from the
+// owner's proposal, and from Storage. An owner stays linked and sees in the account that the page was
+// taken down; they can no longer edit it.
+async function decline(
+  vendorId: string,
+  vendor: { photos: { blobUrl: string }[]; application: { id: string; photoUrls: string[] } | null },
+) {
   await prisma.$transaction([
     prisma.photo.deleteMany({ where: { vendorId } }),
     prisma.vendor.update({
       where: { id: vendorId },
-      data: { removalRequested: true, isPublished: false, isVerified: false, claimToken: null },
+      data: { outreachStatus: "declined", isPublished: false, claimToken: null },
     }),
     ...(vendor.application
       ? [prisma.vendorApplication.update({ where: { id: vendor.application.id }, data: { photoUrls: [] } })]
@@ -128,47 +148,21 @@ export async function removeVendorOnRequest(vendorId: string): Promise<void> {
   const { pathFromPublicUrl, removeObjects } = bucketStorage("vendors");
   const paths = [...urls].map(pathFromPublicUrl).filter((path) => path !== null);
   await removeObjects(paths).catch((error) => Sentry.captureException(error));
-
-  revalidatePath("/admin", "layout");
-  revalidatePath("/[locale]/account", "page");
-  refreshPublicPages();
 }
 
 // The vendor changed their mind: back on the site, with no photos until new ones are added. A card with no
 // owner gets a new personal link; the old one stays dead.
-export async function restoreRemovedVendor(vendorId: string): Promise<void> {
-  await requireAdmin();
-  const vendor = await prisma.vendor.findUnique({
-    where: { id: vendorId },
-    select: { application: { select: { id: true } } },
-  });
-  if (!vendor) return;
-
+async function undecline(vendorId: string, status: OutreachStatus, hasOwner: boolean) {
   await prisma.vendor.update({
     where: { id: vendorId },
-    data: {
-      removalRequested: false,
-      isPublished: true,
-      ...(vendor.application ? {} : { claimToken: newClaimToken() }),
-    },
+    data: { outreachStatus: status, isPublished: true, ...(hasOwner ? {} : { claimToken: newClaimToken() }) },
   });
-
-  revalidatePath("/admin", "layout");
-  revalidatePath("/[locale]/account", "page");
-  refreshPublicPages();
 }
 
-// The ticks in the vendor list. Both change the public pages: being shown, and the badge and catalog order.
+// The "На сайте" tick in the vendor list.
 export async function setVendorPublished(vendorId: string, published: boolean): Promise<void> {
   await requireAdmin();
   await prisma.vendor.updateMany({ where: { id: vendorId }, data: { isPublished: published } });
-  revalidatePath("/admin", "layout");
-  refreshPublicPages();
-}
-
-export async function setVendorVerified(vendorId: string, verified: boolean): Promise<void> {
-  await requireAdmin();
-  await prisma.vendor.updateMany({ where: { id: vendorId }, data: { isVerified: verified } });
   revalidatePath("/admin", "layout");
   refreshPublicPages();
 }

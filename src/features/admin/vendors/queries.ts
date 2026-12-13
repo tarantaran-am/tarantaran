@@ -1,27 +1,23 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
-import type { Prisma } from "@/generated/prisma/client";
+import type { OutreachStatus, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/shared/lib/db";
 import { CATEGORIES, isCategory } from "@/shared/config/category";
 import { MARZES } from "@/shared/config/marz";
 import { SOCIAL_NETWORKS } from "@/shared/config/social";
 import { requireAdmin } from "@/features/admin/auth/dal";
-import { SHOWN_VENDOR, VERIFIED_VENDOR } from "@/shared/lib/vendor-status";
+import { SHOWN_VENDOR } from "@/shared/lib/vendor-status";
 import type { VendorFormValues } from "./schema";
 
 export type VendorStatusFilter = "all" | "published" | "hidden";
 
-export type VendorVerificationFilter = "all" | "verified" | "unverified";
-
-// Vendors who asked to be removed are left out of the list unless asked for.
-export type VendorRemovalFilter = "hide" | "only" | "all";
+export type VendorOutreachFilter = "all" | OutreachStatus;
 
 export type VendorListFilters = {
   query: string;
   category: string;
   status: VendorStatusFilter;
-  verification: VendorVerificationFilter;
-  removal: VendorRemovalFilter;
+  outreach: VendorOutreachFilter;
 };
 
 const STATUS_WHERE: Record<VendorStatusFilter, Prisma.VendorWhereInput> = {
@@ -30,19 +26,12 @@ const STATUS_WHERE: Record<VendorStatusFilter, Prisma.VendorWhereInput> = {
   hidden: { isPublished: false },
 };
 
-const VERIFICATION_WHERE: Record<VendorVerificationFilter, Prisma.VendorWhereInput> = {
-  all: {},
-  verified: VERIFIED_VENDOR,
-  unverified: { isVerified: false },
-};
+function outreachWhere(filter: VendorOutreachFilter): Prisma.VendorWhereInput {
+  if (filter === "all") return {};
+  return { outreachStatus: filter };
+}
 
-const REMOVAL_WHERE: Record<VendorRemovalFilter, Prisma.VendorWhereInput> = {
-  hide: { removalRequested: false },
-  only: { removalRequested: true },
-  all: {},
-};
-
-export async function listVendors({ query, category, status, verification, removal }: VendorListFilters) {
+export async function listVendors({ query, category, status, outreach }: VendorListFilters) {
   await requireAdmin();
 
   // AND keeps the filters from overwriting each other's keys.
@@ -50,8 +39,7 @@ export async function listVendors({ query, category, status, verification, remov
     AND: [
       isCategory(category) ? { OR: [{ category }, { extraCategories: { has: category } }] } : {},
       STATUS_WHERE[status],
-      VERIFICATION_WHERE[verification],
-      REMOVAL_WHERE[removal],
+      outreachWhere(outreach),
       query
         ? {
             OR: [
@@ -75,8 +63,7 @@ export async function listVendors({ query, category, status, verification, remov
       category: true,
       extraCategories: true,
       isPublished: true,
-      isVerified: true,
-      removalRequested: true,
+      outreachStatus: true,
       marzes: true,
       claimToken: true,
       application: { select: { account: { select: { email: true } } } },
@@ -92,7 +79,7 @@ export async function getVendorOwner(vendorId: string) {
     where: { id: vendorId },
     select: {
       claimToken: true,
-      removalRequested: true,
+      outreachStatus: true,
       application: {
         select: { id: true, status: true, account: { select: { email: true, name: true, createdAt: true } } },
       },
@@ -102,7 +89,7 @@ export async function getVendorOwner(vendorId: string) {
     vendor && {
       claimToken: vendor.claimToken,
       owner: vendor.application,
-      removalRequested: vendor.removalRequested,
+      outreachStatus: vendor.outreachStatus,
     }
   );
 }
@@ -129,7 +116,6 @@ export async function getVendorFormValues(id: string): Promise<{ values: VendorF
       address: vendor.address ?? "",
       marzes: vendor.marzes,
       isPublished: vendor.isPublished,
-      isVerified: vendor.isVerified,
       ...(Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, vendor[network] ?? ""])) as Record<
         (typeof SOCIAL_NETWORKS)[number],
         string

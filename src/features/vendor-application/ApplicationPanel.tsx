@@ -21,8 +21,8 @@ export async function ApplicationPanel({ accountId }: { accountId: string }) {
   });
 
   const card = application?.vendor ?? null;
-  // Taken down at the vendor's request: no form, only the notice. The admin can bring it back.
-  if (card?.removalRequested) {
+  // The vendor declined and the page was taken down: no form, only the notice. The admin can bring it back.
+  if (card?.outreachStatus === "declined") {
     return (
       <section className="flex flex-col gap-8">
         <h2 className="font-serif text-[length:var(--text-section-sm)] leading-tight text-foreground">{t("title")}</h2>

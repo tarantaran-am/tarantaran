@@ -24,7 +24,6 @@ const EMPTY_VALUES: VendorFormValues = {
   address: "",
   marzes: [],
   isPublished: false,
-  isVerified: false,
   ...(Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, ""])) as Record<
     (typeof SOCIAL_NETWORKS)[number],
     string
@@ -210,15 +209,6 @@ export function VendorForm({
             className="size-4 accent-foreground"
           />
           Показывать на сайте
-        </label>
-        <label className="flex cursor-pointer items-center gap-3 text-sm text-foreground">
-          <input
-            type="checkbox"
-            name="isVerified"
-            defaultChecked={values.isVerified}
-            className="size-4 accent-foreground"
-          />
-          Профиль подтверждён
         </label>
       </Section>
 

@@ -1,11 +1,11 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { setVendorPublished, setVendorVerified } from "./actions";
+import { setVendorPublished } from "./actions";
 
-const ACTIONS = { published: setVendorPublished, verified: setVendorVerified };
+const ACTIONS = { published: setVendorPublished };
 
-// A tick in the vendor list, saved as soon as it is clicked: "На сайте" or "Подтверждён".
+// A tick in the vendor list, saved as soon as it is clicked: "На сайте".
 export function VendorTickBox({
   vendorId,
   kind,

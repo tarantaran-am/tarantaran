@@ -4,7 +4,10 @@ import type { Prisma } from "@/generated/prisma/client";
 // and anything that acts on a vendor from it (a lead, a favorite, a contact click), uses these, so a new
 // rule for being shown is added here once.
 
-// A vendor who asked to be removed stays off the site even if "На сайте" is ticked again by mistake.
-export const SHOWN_VENDOR = { isPublished: true, removalRequested: false } satisfies Prisma.VendorWhereInput;
+// A vendor who declined stays off the site even if "На сайте" is ticked again by mistake.
+export const SHOWN_VENDOR = {
+  isPublished: true,
+  outreachStatus: { not: "declined" },
+} satisfies Prisma.VendorWhereInput;
 
-export const VERIFIED_VENDOR = { isVerified: true } satisfies Prisma.VendorWhereInput;
+export const VERIFIED_VENDOR = { outreachStatus: "agreed" } satisfies Prisma.VendorWhereInput;

@@ -12,10 +12,10 @@ import {
   getVendorOptions,
   listVendors,
   type VendorListFilters,
-  type VendorRemovalFilter,
+  type VendorOutreachFilter,
   type VendorStatusFilter,
-  type VendorVerificationFilter,
 } from "./queries";
+import { OUTREACH_LABELS, OUTREACH_STATUSES } from "./outreach";
 import { nextVendorSort, sortVendors, type VendorSort, type VendorSortColumn } from "./sort";
 
 const STATUS_OPTIONS: { value: VendorStatusFilter; label: string }[] = [
@@ -24,16 +24,9 @@ const STATUS_OPTIONS: { value: VendorStatusFilter; label: string }[] = [
   { value: "hidden", label: "Скрытые" },
 ];
 
-const VERIFICATION_OPTIONS: { value: VendorVerificationFilter; label: string }[] = [
-  { value: "all", label: "Любая проверка" },
-  { value: "verified", label: "Подтверждённые" },
-  { value: "unverified", label: "Не подтверждённые" },
-];
-
-const REMOVAL_OPTIONS: { value: VendorRemovalFilter; label: string }[] = [
-  { value: "hide", label: "Без просивших удалить" },
-  { value: "only", label: "Просили удалить" },
-  { value: "all", label: "Все, вместе с удалёнными" },
+const OUTREACH_OPTIONS: { value: VendorOutreachFilter; label: string }[] = [
+  { value: "all", label: "Все статусы" },
+  ...OUTREACH_STATUSES.map((value) => ({ value, label: OUTREACH_LABELS[value] })),
 ];
 
 export async function VendorListScreen({ filters, sort }: { filters: VendorListFilters; sort: VendorSort }) {
@@ -43,13 +36,7 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
   const categoryText = (vendor: (typeof found)[number]) =>
     [vendor.category, ...vendor.extraCategories].map((c) => categoryLabel.get(c)).join(", ");
   const vendors = sortVendors(found, sort, categoryText);
-  const filtered = Boolean(
-    filters.query ||
-    filters.category ||
-    filters.status !== "all" ||
-    filters.verification !== "all" ||
-    filters.removal !== "hide",
-  );
+  const filtered = Boolean(filters.query || filters.category || filters.status !== "all" || filters.outreach !== "all");
 
   return (
     <>
@@ -76,17 +63,10 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
           { kind: "select", name: "status", label: "Публикация", options: STATUS_OPTIONS, value: filters.status },
           {
             kind: "select",
-            name: "verified",
-            label: "Проверка",
-            options: VERIFICATION_OPTIONS,
-            value: filters.verification,
-          },
-          {
-            kind: "select",
-            name: "removal",
-            label: "Удаление",
-            options: REMOVAL_OPTIONS,
-            value: filters.removal,
+            name: "outreach",
+            label: "Статус",
+            options: OUTREACH_OPTIONS,
+            value: filters.outreach,
           },
         ]}
       >
@@ -115,9 +95,8 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                 <SortHeader column="category" label="Категория" filters={filters} sort={sort} />
                 <SortHeader column="photos" label="Фото" filters={filters} sort={sort} alignRight />
                 <SortHeader column="shown" label="На сайте" filters={filters} sort={sort} />
-                <SortHeader column="verified" label="Подтверждён" filters={filters} sort={sort} />
+                <SortHeader column="outreach" label="Статус" filters={filters} sort={sort} />
                 <SortHeader column="owner" label="Владелец" filters={filters} sort={sort} />
-                <SortHeader column="removal" label="Удаление" filters={filters} sort={sort} />
               </tr>
             </thead>
             <tbody>
@@ -139,13 +118,14 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                       label={`Показывать ${vendor.nameRu} на сайте`}
                     />
                   </td>
-                  <td className="px-5 py-3">
-                    <VendorTickBox
-                      vendorId={vendor.id}
-                      kind="verified"
-                      checked={vendor.isVerified}
-                      label={`Профиль ${vendor.nameRu} подтверждён`}
-                    />
+                  <td
+                    className={cn(
+                      "px-5 py-3 text-xs whitespace-nowrap",
+                      vendor.outreachStatus === "declined" ? "text-destructive" : "text-muted-foreground",
+                      vendor.outreachStatus === "agreed" && "text-foreground",
+                    )}
+                  >
+                    {OUTREACH_LABELS[vendor.outreachStatus]}
                   </td>
                   <td className="px-5 py-3">
                     {vendor.application ? (
@@ -153,9 +133,6 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                     ) : vendor.claimToken ? (
                       <ClaimLink token={vendor.claimToken} />
                     ) : null}
-                  </td>
-                  <td className="px-5 py-3 text-xs whitespace-nowrap text-destructive">
-                    {vendor.removalRequested && "Просил удалить"}
                   </td>
                 </tr>
               ))}
@@ -186,8 +163,7 @@ function SortHeader({
   if (filters.query) params.set("q", filters.query);
   if (filters.category) params.set("category", filters.category);
   if (filters.status !== "all") params.set("status", filters.status);
-  if (filters.verification !== "all") params.set("verified", filters.verification);
-  if (filters.removal !== "hide") params.set("removal", filters.removal);
+  if (filters.outreach !== "all") params.set("outreach", filters.outreach);
   params.set("sort", next.column);
   params.set("dir", next.direction);
   const Icon = active === "asc" ? ArrowUp : active === "desc" ? ArrowDown : ArrowUpDown;

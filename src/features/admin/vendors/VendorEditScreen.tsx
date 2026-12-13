@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cn } from "cn";
+import type { OutreachStatus } from "@/generated/prisma/enums";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
@@ -6,7 +8,7 @@ import { VendorForm } from "./VendorForm";
 import { PhotoManager } from "@/features/admin/photos/PhotoManager";
 import { ClaimLink } from "./ClaimLink";
 import { ReleaseVendorButton } from "./ReleaseVendorButton";
-import { RemoveOnRequestButton, RestoreVendorButton } from "./RemovalButtons";
+import { OutreachSelect } from "./OutreachSelect";
 import { getVendorFormValues, getVendorOptions, getVendorOwner, getVendorPhotos } from "./queries";
 
 export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
@@ -21,7 +23,7 @@ export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
 
   const { values } = vendor;
   const publicUrl = `/ru/catalog/${values.category}/${values.slug}`;
-  const removed = ownership.removalRequested;
+  const declined = ownership.outreachStatus === "declined";
 
   return (
     <>
@@ -31,15 +33,15 @@ export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
       <AdminPageHeader
         title={values.nameRu}
         description={
-          removed
-            ? "Удалён по просьбе подрядчика: на сайте его нет."
+          declined
+            ? "Не согласен: на сайте его нет."
             : values.isPublished
               ? "Показывается на сайте."
               : "Скрыт: на сайте его не видно."
         }
         actions={
           values.isPublished &&
-          !removed && (
+          !declined && (
             <a
               href={publicUrl}
               target="_blank"
@@ -51,30 +53,47 @@ export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
           )
         }
       />
-      {removed && <RemovedBlock vendorId={vendorId} hasOwner={Boolean(ownership.owner)} />}
+      <OutreachBlock
+        vendorId={vendorId}
+        name={values.nameRu}
+        status={ownership.outreachStatus}
+        hasOwner={Boolean(ownership.owner)}
+      />
       <OwnerBlock vendorId={vendorId} ownership={ownership} />
       <PhotoManager vendorId={vendorId} photos={photos} />
       <VendorForm vendorId={vendorId} initialValues={values} options={options} />
-      {!removed && (
-        <div className="mt-12 border-t pt-6">
-          <RemoveOnRequestButton vendorId={vendorId} name={values.nameRu} />
-        </div>
-      )}
     </>
   );
 }
 
-function RemovedBlock({ vendorId, hasOwner }: { vendorId: string; hasOwner: boolean }) {
+function OutreachBlock({
+  vendorId,
+  name,
+  status,
+  hasOwner,
+}: {
+  vendorId: string;
+  name: string;
+  status: OutreachStatus;
+  hasOwner: boolean;
+}) {
+  const declined = status === "declined";
   return (
-    <section className="mb-6 flex flex-col gap-3 rounded-[20px] bg-destructive/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+    <section
+      className={cn(
+        "mb-6 flex flex-col gap-3 rounded-[20px] p-5 sm:flex-row sm:items-center sm:justify-between",
+        declined ? "bg-destructive/10" : "border border-border",
+      )}
+    >
       <div className="min-w-0 text-sm">
-        <p className="font-medium text-foreground">Просил удалить</p>
+        <p className="font-medium text-foreground">Статус</p>
         <p className="mt-1 text-muted-foreground">
-          Скрыт с сайта, фото удалены, личной ссылки нет.
-          {hasOwner && " Владелец видит в кабинете, что страница снята по его просьбе, и не может её править."}
+          {declined
+            ? `Скрыт с сайта, фото удалены, личной ссылки нет.${hasOwner ? " Владелец видит в кабинете, что страница снята, и не может её править." : ""}`
+            : "Галочка на сайте только у «Подтверждён». «Не согласен» снимает карточку с сайта и удаляет фото."}
         </p>
       </div>
-      <RestoreVendorButton vendorId={vendorId} />
+      <OutreachSelect vendorId={vendorId} name={name} status={status} />
     </section>
   );
 }

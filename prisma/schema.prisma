@@ -63,6 +63,18 @@ enum VendorApplicationStatus {
   rejected
 }
 
+/// The admin's contact with a vendor whose card is on the site.
+enum OutreachStatus {
+  /// Not written to yet.
+  not_contacted
+  /// Written to: thinking it over, asking questions, or hasn't read it yet.
+  awaiting_reply
+  /// Agreed to the listing, or applied themselves.
+  agreed
+  /// Doesn't want to be on the site.
+  declined
+}
+
 enum ContactEventKind {
   reveal
   instagram
@@ -95,12 +107,10 @@ model Vendor {
   whatsapp           String?
   website            String?
   isPublished        Boolean            @default(true) @map("is_published")
-  /// Set by an admin once the vendor confirmed the listing: they applied themselves, or answered and agreed.
-  /// Shown as a badge, and such vendors come first in the catalog.
-  isVerified         Boolean            @default(false) @map("is_verified")
-  /// The vendor asked to be taken off the site. The card is kept, without photos, so the same vendor is
-  /// never added again by mistake; it is never shown while this is set, whatever isPublished says.
-  removalRequested   Boolean            @default(false) @map("removal_requested")
+  /// Where the admin is with the vendor. `agreed` is shown as a badge and such vendors come first in the
+  /// catalog. A `declined` card is kept, without photos, so the same vendor is never added again by
+  /// mistake; it is never shown, whatever isPublished says.
+  outreachStatus     OutreachStatus     @default(not_contacted) @map("outreach_status")
   /// The vendor's personal link (/claim/<token>) while no account owns the card: whoever signs in by it
   /// becomes the owner, and it is cleared. A card's owner is the account whose application points at it.
   claimToken         String?            @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)")) @map("claim_token")

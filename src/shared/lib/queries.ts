@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { prisma } from "@/shared/lib/db";
-import { Prisma, type Category as CategoryEnum, type Marz } from "@/generated/prisma/client";
+import { Prisma, type Category as CategoryEnum, type Marz, type OutreachStatus } from "@/generated/prisma/client";
 import { normalizePage, normalizeQuery, parseList } from "@/shared/lib/listing-params";
 import { rotationOrder, rotationSeed } from "@/shared/lib/vendor-rotation";
 import { isMarz, type MarzSlug } from "@/shared/config/marz";
@@ -52,7 +52,7 @@ type VendorRow = {
   website: string | null;
   category: CategoryEnum;
   extraCategories: CategoryEnum[];
-  isVerified: boolean;
+  outreachStatus: OutreachStatus;
   photos: PhotoRow[];
 };
 
@@ -76,7 +76,7 @@ const vendorSelect = {
   website: true,
   category: true,
   extraCategories: true,
-  isVerified: true,
+  outreachStatus: true,
   photos: {
     where: { isApproved: true },
     orderBy: { sortOrder: "asc" },
@@ -104,7 +104,7 @@ function toVendor(row: VendorRow, locale: Locale): Vendor {
     ),
     cover,
     photos: row.photos.map((p) => p.blobUrl),
-    isVerified: row.isVerified,
+    isVerified: row.outreachStatus === "agreed",
   };
 }
 
@@ -161,8 +161,8 @@ async function findVendorPage(
 ): Promise<VendorPage> {
   const page = normalizePage(requestedPage);
   // The rotation order can't be expressed in Prisma's orderBy, so rank the matching ids here and load only the page.
-  const found = await prisma.vendor.findMany({ where, select: { id: true, isVerified: true } });
-  const candidates = found;
+  const found = await prisma.vendor.findMany({ where, select: { id: true, outreachStatus: true } });
+  const candidates = found.map((row) => ({ id: row.id, isVerified: row.outreachStatus === "agreed" }));
   const total = candidates.length;
   const pageIds = rotationOrder(candidates, rotationSeed(new Date())).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const rows =
