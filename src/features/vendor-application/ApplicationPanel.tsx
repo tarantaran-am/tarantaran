@@ -60,7 +60,7 @@ export async function ApplicationPanel({ accountId }: { accountId: string }) {
           }
           title={t(`status.${noticeKey}.title`)}
           text={
-            notice.status === "approved" && (!card || card.hiddenAt !== null)
+            notice.status === "approved" && (!card || !card.isPublished)
               ? t("status.approved.preparing")
               : t(`status.${noticeKey}.text`, { date: format.dateTime(notice.updatedAt, { dateStyle: "long" }) })
           }
@@ -71,7 +71,7 @@ export async function ApplicationPanel({ accountId }: { accountId: string }) {
               {notice.adminMessage}
             </blockquote>
           )}
-          {card && card.hiddenAt === null && (
+          {card && card.isPublished && (
             <Link
               href={`/catalog/${card.category}/${card.slug}`}
               className={cn(buttonVariants({ size: "sm" }), "mt-4 gap-1.5 self-start")}

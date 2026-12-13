@@ -6,53 +6,33 @@ import { CATEGORIES, isCategory } from "@/shared/config/category";
 import { MARZES } from "@/shared/config/marz";
 import { SOCIAL_NETWORKS } from "@/shared/config/social";
 import { requireAdmin } from "@/features/admin/auth/dal";
-import { SHOWN_VENDOR, VERIFIED_VENDOR, yerevanDay } from "@/shared/lib/vendor-status";
+import { SHOWN_VENDOR, VERIFIED_VENDOR } from "@/shared/lib/vendor-status";
 import type { VendorFormValues } from "./schema";
 
 export type VendorStatusFilter = "all" | "published" | "hidden";
 
-// Whether the vendor asked to be taken off the site: only a note, separate from being hidden.
-export type VendorRemovalFilter = "all" | "requested" | "not_requested";
-
 export type VendorVerificationFilter = "all" | "verified" | "unverified";
-
-// Whether the admin messaged the vendor and is waiting for an answer.
-export type VendorReplyFilter = "all" | "waiting" | "not_waiting";
 
 export type VendorListFilters = {
   query: string;
   category: string;
   status: VendorStatusFilter;
   verification: VendorVerificationFilter;
-  removal: VendorRemovalFilter;
-  reply: VendorReplyFilter;
 };
 
 const STATUS_WHERE: Record<VendorStatusFilter, Prisma.VendorWhereInput> = {
   all: {},
   published: SHOWN_VENDOR,
-  hidden: { hiddenAt: { not: null } },
+  hidden: { isPublished: false },
 };
 
 const VERIFICATION_WHERE: Record<VendorVerificationFilter, Prisma.VendorWhereInput> = {
   all: {},
   verified: VERIFIED_VENDOR,
-  unverified: { verifiedAt: null },
+  unverified: { isVerified: false },
 };
 
-const REMOVAL_WHERE: Record<VendorRemovalFilter, Prisma.VendorWhereInput> = {
-  all: {},
-  requested: { removalRequestedAt: { not: null } },
-  not_requested: { removalRequestedAt: null },
-};
-
-const REPLY_WHERE: Record<VendorReplyFilter, Prisma.VendorWhereInput> = {
-  all: {},
-  waiting: { awaitingReplyAt: { not: null } },
-  not_waiting: { awaitingReplyAt: null },
-};
-
-export async function listVendors({ query, category, status, verification, removal, reply }: VendorListFilters) {
+export async function listVendors({ query, category, status, verification }: VendorListFilters) {
   await requireAdmin();
 
   // AND keeps the filters from overwriting each other's keys.
@@ -61,8 +41,6 @@ export async function listVendors({ query, category, status, verification, remov
       isCategory(category) ? { OR: [{ category }, { extraCategories: { has: category } }] } : {},
       STATUS_WHERE[status],
       VERIFICATION_WHERE[verification],
-      REMOVAL_WHERE[removal],
-      REPLY_WHERE[reply],
       query
         ? {
             OR: [
@@ -85,10 +63,8 @@ export async function listVendors({ query, category, status, verification, remov
       nameRu: true,
       category: true,
       extraCategories: true,
-      hiddenAt: true,
-      verifiedAt: true,
-      removalRequestedAt: true,
-      awaitingReplyAt: true,
+      isPublished: true,
+      isVerified: true,
       marzes: true,
       claimToken: true,
       application: { select: { account: { select: { email: true } } } },
@@ -133,10 +109,8 @@ export async function getVendorFormValues(id: string): Promise<{ values: VendorF
       phone: vendor.phone ?? "",
       address: vendor.address ?? "",
       marzes: vendor.marzes,
-      isPublished: vendor.hiddenAt === null,
-      verifiedOn: yerevanDay(vendor.verifiedAt),
-      removalRequestedOn: yerevanDay(vendor.removalRequestedAt),
-      awaitingReplyOn: yerevanDay(vendor.awaitingReplyAt),
+      isPublished: vendor.isPublished,
+      isVerified: vendor.isVerified,
       ...(Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, vendor[network] ?? ""])) as Record<
         (typeof SOCIAL_NETWORKS)[number],
         string

@@ -52,7 +52,7 @@ type VendorRow = {
   website: string | null;
   category: CategoryEnum;
   extraCategories: CategoryEnum[];
-  verifiedAt: Date | null;
+  isVerified: boolean;
   photos: PhotoRow[];
 };
 
@@ -76,7 +76,7 @@ const vendorSelect = {
   website: true,
   category: true,
   extraCategories: true,
-  verifiedAt: true,
+  isVerified: true,
   photos: {
     where: { isApproved: true },
     orderBy: { sortOrder: "asc" },
@@ -104,7 +104,7 @@ function toVendor(row: VendorRow, locale: Locale): Vendor {
     ),
     cover,
     photos: row.photos.map((p) => p.blobUrl),
-    isVerified: row.verifiedAt !== null,
+    isVerified: row.isVerified,
   };
 }
 
@@ -161,8 +161,8 @@ async function findVendorPage(
 ): Promise<VendorPage> {
   const page = normalizePage(requestedPage);
   // The rotation order can't be expressed in Prisma's orderBy, so rank the matching ids here and load only the page.
-  const found = await prisma.vendor.findMany({ where, select: { id: true, verifiedAt: true } });
-  const candidates = found.map(({ id, verifiedAt }) => ({ id, isVerified: verifiedAt !== null }));
+  const found = await prisma.vendor.findMany({ where, select: { id: true, isVerified: true } });
+  const candidates = found;
   const total = candidates.length;
   const pageIds = rotationOrder(candidates, rotationSeed(new Date())).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const rows =

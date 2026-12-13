@@ -9,7 +9,6 @@ import { requireAdmin } from "@/features/admin/auth/dal";
 import { refreshPublicPages } from "@/features/admin/revalidate";
 import { bucketStorage } from "@/shared/lib/storage";
 import { newClaimToken } from "@/features/vendor-claim/claim";
-import { dateFor, dateFromDay } from "@/shared/lib/vendor-status";
 import { VENDOR_TEXT_FIELDS, vendorSchema, type VendorField, type VendorFormValues } from "./schema";
 
 export type VendorFormState =
@@ -32,9 +31,7 @@ function readForm(formData: FormData): VendorFormValues {
     extraCategories: formData.getAll("extraCategories").filter((value): value is string => typeof value === "string"),
     marzes: formData.getAll("marzes").filter((value): value is string => typeof value === "string"),
     isPublished: formData.get("isPublished") === "on",
-    verifiedOn: text("verifiedOn"),
-    removalRequestedOn: text("removalRequestedOn"),
-    awaitingReplyOn: text("awaitingReplyOn"),
+    isVerified: formData.get("isVerified") === "on",
   };
 }
 
@@ -53,22 +50,7 @@ export async function saveVendor(
     return { status: "invalid", values, invalid };
   }
 
-  // Each mark is a separate dated fact; none changes another. One left as it was keeps its stored moment.
-  const { isPublished, verifiedOn, removalRequestedOn, awaitingReplyOn, ...fields } = parsed.data;
-  const current = vendorId
-    ? await prisma.vendor.findUnique({
-        where: { id: vendorId },
-        select: { hiddenAt: true, verifiedAt: true, removalRequestedAt: true, awaitingReplyAt: true },
-      })
-    : null;
-  const now = new Date();
-  const data = {
-    ...fields,
-    hiddenAt: dateFor(!isPublished, current?.hiddenAt, now),
-    verifiedAt: dateFromDay(verifiedOn, current?.verifiedAt),
-    removalRequestedAt: dateFromDay(removalRequestedOn, current?.removalRequestedAt),
-    awaitingReplyAt: dateFromDay(awaitingReplyOn, current?.awaitingReplyAt),
-  };
+  const data = parsed.data;
 
   let id = vendorId;
   try {
@@ -133,4 +115,19 @@ export async function releaseVendor(vendorId: string): Promise<void> {
 
   revalidatePath("/admin", "layout");
   revalidatePath("/[locale]/account", "page");
+}
+
+// The ticks in the vendor list. Both change the public pages: being shown, and the badge and catalog order.
+export async function setVendorPublished(vendorId: string, published: boolean): Promise<void> {
+  await requireAdmin();
+  await prisma.vendor.updateMany({ where: { id: vendorId }, data: { isPublished: published } });
+  revalidatePath("/admin", "layout");
+  refreshPublicPages();
+}
+
+export async function setVendorVerified(vendorId: string, verified: boolean): Promise<void> {
+  await requireAdmin();
+  await prisma.vendor.updateMany({ where: { id: vendorId }, data: { isVerified: verified } });
+  revalidatePath("/admin", "layout");
+  refreshPublicPages();
 }

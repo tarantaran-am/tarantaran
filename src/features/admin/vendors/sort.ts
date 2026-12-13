@@ -1,16 +1,7 @@
 // Sorting of the admin vendor table by a column header. It lives in the URL (?sort=&dir=) next to the
 // filters; with no sort the list keeps the query's own order (newest first).
 
-export const VENDOR_SORT_COLUMNS = [
-  "name",
-  "category",
-  "photos",
-  "shown",
-  "verified",
-  "removal",
-  "reply",
-  "owner",
-] as const;
+export const VENDOR_SORT_COLUMNS = ["name", "category", "photos", "shown", "verified", "owner"] as const;
 
 export type VendorSortColumn = (typeof VENDOR_SORT_COLUMNS)[number];
 export type SortDirection = "asc" | "desc";
@@ -21,11 +12,9 @@ export const FIRST_DIRECTION: Record<VendorSortColumn, SortDirection> = {
   name: "asc",
   category: "asc",
   photos: "desc",
-  // The flag columns start with the vendors that have the mark, the earliest first.
+  // The tick columns start with the ticked vendors.
   shown: "asc",
   verified: "asc",
-  removal: "asc",
-  reply: "asc",
   owner: "asc",
 };
 
@@ -44,10 +33,8 @@ export function nextVendorSort(current: VendorSort, column: VendorSortColumn): N
 
 type SortableVendor = {
   nameRu: string;
-  hiddenAt: Date | null;
-  verifiedAt: Date | null;
-  removalRequestedAt: Date | null;
-  awaitingReplyAt: Date | null;
+  isPublished: boolean;
+  isVerified: boolean;
   claimToken: string | null;
   application: { account: { email: string } } | null;
   _count: { photos: number };
@@ -67,11 +54,6 @@ function compareKeys(a: Key[], b: Key[]) {
   return 0;
 }
 
-// Ascending: vendors with the mark first, the earliest date first; `markLast` puts them after the rest.
-function dated(date: Date | null, markLast = false): Key[] {
-  return date ? [markLast ? 1 : 0, date.getTime()] : [markLast ? 0 : 1, 0];
-}
-
 // Ties keep the incoming order: Array.prototype.sort is stable.
 export function sortVendors<T extends SortableVendor>(
   vendors: T[],
@@ -89,15 +71,9 @@ export function sortVendors<T extends SortableVendor>(
       case "photos":
         return [vendor._count.photos];
       case "shown":
-        // On the site, then hidden, the longest hidden first.
-        return dated(vendor.hiddenAt, true);
+        return [vendor.isPublished ? 0 : 1];
       case "verified":
-        return dated(vendor.verifiedAt);
-      case "removal":
-        return dated(vendor.removalRequestedAt);
-      case "reply":
-        // Waited on longest first.
-        return dated(vendor.awaitingReplyAt);
+        return [vendor.isVerified ? 0 : 1];
       case "owner":
         // Accounts by e-mail, then cards with only a handover link, then no owner at all.
         if (vendor.application) return [0, vendor.application.account.email];

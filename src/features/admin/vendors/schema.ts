@@ -22,10 +22,7 @@ export type VendorFormValues = Record<(typeof VENDOR_TEXT_FIELDS)[number], strin
   extraCategories: string[];
   marzes: string[];
   isPublished: boolean;
-  // Days as yyyy-mm-dd, "" when the mark is off.
-  verifiedOn: string;
-  removalRequestedOn: string;
-  awaitingReplyOn: string;
+  isVerified: boolean;
 };
 
 const optionalText = (max: number) =>
@@ -37,12 +34,6 @@ const optionalText = (max: number) =>
 
 // Handles and full links are both fine: the site turns handles into links (see socialUrl).
 const socialLink = optionalText(300).refine((value) => value === null || !/\s/.test(value));
-
-// A real calendar day, not in the future; "" clears the mark.
-const markDay = z.union([
-  z.literal(""),
-  z.iso.date().refine((day) => new Date(`${day}T00:00:00+04:00`).getTime() <= Date.now()),
-]);
 
 export const vendorSchema = z.object({
   // Existing slugs mix case and underscores (REC_agency, dj_goodmen), so those stay allowed.
@@ -69,9 +60,7 @@ export const vendorSchema = z.object({
     typeof socialLink
   >),
   isPublished: z.boolean(),
-  verifiedOn: markDay,
-  removalRequestedOn: markDay,
-  awaitingReplyOn: markDay,
+  isVerified: z.boolean(),
 });
 
 export type VendorField = keyof VendorFormValues;
@@ -83,7 +72,4 @@ export const VENDOR_FIELD_ERRORS: Partial<Record<VendorField, string>> = {
   category: "Выберите категорию.",
   phone: "Телефон с кодом страны, например +374 91 23 45 67.",
   marzes: "Отметьте хотя бы один марз.",
-  verifiedOn: "Дата не может быть в будущем.",
-  removalRequestedOn: "Дата не может быть в будущем.",
-  awaitingReplyOn: "Дата не может быть в будущем.",
 };

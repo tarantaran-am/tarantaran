@@ -14,7 +14,7 @@ export const CARD_SELECT = {
   extraCategories: true,
   marzes: true,
   phone: true,
-  hiddenAt: true,
+  isPublished: true,
   ...(Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, true])) as Record<
     (typeof SOCIAL_NETWORKS)[number],
     true

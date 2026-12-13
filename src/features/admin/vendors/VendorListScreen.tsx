@@ -7,12 +7,11 @@ import { requireAdmin } from "@/features/admin/auth/dal";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
 import { AdminFilters } from "@/features/admin/AdminFilters";
 import { ClaimLink } from "./ClaimLink";
+import { VendorTickBox } from "./VendorTickBox";
 import {
   getVendorOptions,
   listVendors,
   type VendorListFilters,
-  type VendorRemovalFilter,
-  type VendorReplyFilter,
   type VendorStatusFilter,
   type VendorVerificationFilter,
 } from "./queries";
@@ -24,26 +23,11 @@ const STATUS_OPTIONS: { value: VendorStatusFilter; label: string }[] = [
   { value: "hidden", label: "Скрытые" },
 ];
 
-const REMOVAL_OPTIONS: { value: VendorRemovalFilter; label: string }[] = [
-  { value: "all", label: "Любые" },
-  { value: "requested", label: "Просили удалить" },
-  { value: "not_requested", label: "Не просили" },
-];
-
 const VERIFICATION_OPTIONS: { value: VendorVerificationFilter; label: string }[] = [
   { value: "all", label: "Любая проверка" },
   { value: "verified", label: "Подтверждённые" },
   { value: "unverified", label: "Не подтверждённые" },
 ];
-
-const REPLY_OPTIONS: { value: VendorReplyFilter; label: string }[] = [
-  { value: "all", label: "Ждём и не ждём" },
-  { value: "waiting", label: "Жду ответа" },
-  { value: "not_waiting", label: "Не жду ответа" },
-];
-
-const formatDate = (date: Date) =>
-  date.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Yerevan" });
 
 export async function VendorListScreen({ filters, sort }: { filters: VendorListFilters; sort: VendorSort }) {
   await requireAdmin();
@@ -53,12 +37,7 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
     [vendor.category, ...vendor.extraCategories].map((c) => categoryLabel.get(c)).join(", ");
   const vendors = sortVendors(found, sort, categoryText);
   const filtered = Boolean(
-    filters.query ||
-    filters.category ||
-    filters.status !== "all" ||
-    filters.verification !== "all" ||
-    filters.removal !== "all" ||
-    filters.reply !== "all",
+    filters.query || filters.category || filters.status !== "all" || filters.verification !== "all",
   );
 
   return (
@@ -91,8 +70,6 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
             options: VERIFICATION_OPTIONS,
             value: filters.verification,
           },
-          { kind: "select", name: "removal", label: "Удаление", options: REMOVAL_OPTIONS, value: filters.removal },
-          { kind: "select", name: "reply", label: "Ответ", options: REPLY_OPTIONS, value: filters.reply },
         ]}
       >
         {/* Keep the sort when a filter changes: the filters rebuild the URL from this form. */}
@@ -119,10 +96,8 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                 <SortHeader column="name" label="Подрядчик" filters={filters} sort={sort} />
                 <SortHeader column="category" label="Категория" filters={filters} sort={sort} />
                 <SortHeader column="photos" label="Фото" filters={filters} sort={sort} alignRight />
-                <SortHeader column="shown" label="Сайт" filters={filters} sort={sort} />
-                <SortHeader column="verified" label="Проверка" filters={filters} sort={sort} />
-                <SortHeader column="removal" label="Удаление" filters={filters} sort={sort} />
-                <SortHeader column="reply" label="Жду ответа" filters={filters} sort={sort} />
+                <SortHeader column="shown" label="На сайте" filters={filters} sort={sort} />
+                <SortHeader column="verified" label="Подтверждён" filters={filters} sort={sort} />
                 <SortHeader column="owner" label="Владелец" filters={filters} sort={sort} />
               </tr>
             </thead>
@@ -138,30 +113,20 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                   <td className="px-5 py-3 text-muted-foreground">{categoryText(vendor)}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{vendor._count.photos}</td>
                   <td className="px-5 py-3">
-                    <StatusBadge hiddenAt={vendor.hiddenAt} />
+                    <VendorTickBox
+                      vendorId={vendor.id}
+                      kind="published"
+                      checked={vendor.isPublished}
+                      label={`Показывать ${vendor.nameRu} на сайте`}
+                    />
                   </td>
                   <td className="px-5 py-3">
-                    {vendor.verifiedAt && (
-                      <span
-                        className="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-xs whitespace-nowrap text-primary"
-                        title={`Подтвердили ${formatDate(vendor.verifiedAt)}`}
-                      >
-                        Подтверждён
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-5 py-3">
-                    {vendor.removalRequestedAt && (
-                      <span
-                        className="inline-flex rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs whitespace-nowrap text-destructive"
-                        title={`Отметили ${formatDate(vendor.removalRequestedAt)}`}
-                      >
-                        Просил удалить
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-5 py-3 text-xs whitespace-nowrap text-muted-foreground">
-                    {vendor.awaitingReplyAt && `с ${formatDate(vendor.awaitingReplyAt)}`}
+                    <VendorTickBox
+                      vendorId={vendor.id}
+                      kind="verified"
+                      checked={vendor.isVerified}
+                      label={`Профиль ${vendor.nameRu} подтверждён`}
+                    />
                   </td>
                   <td className="px-5 py-3">
                     {vendor.application ? (
@@ -177,20 +142,6 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
         </div>
       )}
     </>
-  );
-}
-
-function StatusBadge({ hiddenAt }: { hiddenAt: Date | null }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap",
-        hiddenAt ? "bg-muted text-muted-foreground" : "bg-emerald-500/10 text-emerald-700",
-      )}
-      title={hiddenAt ? `Скрыли ${formatDate(hiddenAt)}` : undefined}
-    >
-      {hiddenAt ? "Скрыт" : "На сайте"}
-    </span>
   );
 }
 
@@ -214,8 +165,6 @@ function SortHeader({
   if (filters.category) params.set("category", filters.category);
   if (filters.status !== "all") params.set("status", filters.status);
   if (filters.verification !== "all") params.set("verified", filters.verification);
-  if (filters.removal !== "all") params.set("removal", filters.removal);
-  if (filters.reply !== "all") params.set("reply", filters.reply);
   params.set("sort", next.column);
   params.set("dir", next.direction);
   const Icon = active === "asc" ? ArrowUp : active === "desc" ? ArrowDown : ArrowUpDown;

@@ -5,7 +5,7 @@ import { requireAdmin } from "@/features/admin/auth/dal";
 import { periodStart, type Period } from "@/features/admin/periods";
 
 export type VendorStats = {
-  vendor: { id: string; nameRu: string; slug: string; category: string; hiddenAt: Date | null };
+  vendor: { id: string; nameRu: string; slug: string; category: string; isPublished: boolean };
   reveals: number;
   clicks: Record<SocialNetwork, number>;
   totalClicks: number;
@@ -22,7 +22,7 @@ export async function getVendorStats(period: Period, now = new Date()): Promise<
   const createdAt = since ? { gte: since } : undefined;
 
   const [vendors, events, leads] = await Promise.all([
-    prisma.vendor.findMany({ select: { id: true, nameRu: true, slug: true, category: true, hiddenAt: true } }),
+    prisma.vendor.findMany({ select: { id: true, nameRu: true, slug: true, category: true, isPublished: true } }),
     prisma.contactEvent.groupBy({ by: ["vendorId", "kind"], where: { createdAt }, _count: { _all: true } }),
     prisma.vendorLead.groupBy({ by: ["vendorId"], where: { createdAt }, _count: { _all: true } }),
   ]);
