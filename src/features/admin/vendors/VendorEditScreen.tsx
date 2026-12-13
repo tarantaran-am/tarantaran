@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
 import { VendorForm } from "./VendorForm";
-import { DeleteVendorButton } from "./DeleteVendorButton";
 import { PhotoManager } from "@/features/admin/photos/PhotoManager";
 import { ClaimLink } from "./ClaimLink";
 import { ReleaseVendorButton } from "./ReleaseVendorButton";
@@ -56,10 +55,11 @@ export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
       <OwnerBlock vendorId={vendorId} ownership={ownership} />
       <PhotoManager vendorId={vendorId} photos={photos} />
       <VendorForm vendorId={vendorId} initialValues={values} options={options} />
-      <div className="mt-12 flex flex-wrap gap-3 border-t pt-6">
-        {!removed && <RemoveOnRequestButton vendorId={vendorId} name={values.nameRu} />}
-        <DeleteVendorButton vendorId={vendorId} name={values.nameRu} />
-      </div>
+      {!removed && (
+        <div className="mt-12 border-t pt-6">
+          <RemoveOnRequestButton vendorId={vendorId} name={values.nameRu} />
+        </div>
+      )}
     </>
   );
 }

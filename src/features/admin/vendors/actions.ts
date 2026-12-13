@@ -72,23 +72,6 @@ export async function saveVendor(
   return { status: "saved", values };
 }
 
-// Removes the vendor for good: photos, contact stats, leads and favorites go with it (cascade),
-// then the photo files are cleared from Storage.
-export async function deleteVendor(vendorId: string): Promise<void> {
-  await requireAdmin();
-  const photos = await prisma.photo.findMany({ where: { vendorId }, select: { blobUrl: true } });
-  await prisma.vendor.deleteMany({ where: { id: vendorId } });
-
-  // The row is gone either way; files left behind in Storage are harmless, so a failure here isn't fatal.
-  const { pathFromPublicUrl, removeObjects } = bucketStorage("vendors");
-  const paths = photos.map((photo) => pathFromPublicUrl(photo.blobUrl)).filter((path) => path !== null);
-  await removeObjects(paths).catch((error) => Sentry.captureException(error));
-
-  revalidatePath("/admin", "layout");
-  refreshPublicPages();
-  redirect("/admin/vendors");
-}
-
 // Unlinks the card from the vendor's account: their application goes, so the account is left without a
 // card, and the card gets a new personal link; the old one stays dead. Files the account proposed and
 // the card does not use are cleared from Storage.
