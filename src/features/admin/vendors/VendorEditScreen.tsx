@@ -7,6 +7,7 @@ import { DeleteVendorButton } from "./DeleteVendorButton";
 import { PhotoManager } from "@/features/admin/photos/PhotoManager";
 import { ClaimLink } from "./ClaimLink";
 import { ReleaseVendorButton } from "./ReleaseVendorButton";
+import { RemoveOnRequestButton, RestoreVendorButton } from "./RemovalButtons";
 import { getVendorFormValues, getVendorOptions, getVendorOwner, getVendorPhotos } from "./queries";
 
 export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
@@ -21,6 +22,7 @@ export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
 
   const { values } = vendor;
   const publicUrl = `/ru/catalog/${values.category}/${values.slug}`;
+  const removed = ownership.removalRequested;
 
   return (
     <>
@@ -29,9 +31,16 @@ export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
       </Link>
       <AdminPageHeader
         title={values.nameRu}
-        description={values.isPublished ? "Показывается на сайте." : "Скрыт: на сайте его не видно."}
+        description={
+          removed
+            ? "Удалён по просьбе подрядчика: на сайте его нет."
+            : values.isPublished
+              ? "Показывается на сайте."
+              : "Скрыт: на сайте его не видно."
+        }
         actions={
-          values.isPublished && (
+          values.isPublished &&
+          !removed && (
             <a
               href={publicUrl}
               target="_blank"
@@ -43,13 +52,30 @@ export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
           )
         }
       />
+      {removed && <RemovedBlock vendorId={vendorId} hasOwner={Boolean(ownership.owner)} />}
       <OwnerBlock vendorId={vendorId} ownership={ownership} />
       <PhotoManager vendorId={vendorId} photos={photos} />
       <VendorForm vendorId={vendorId} initialValues={values} options={options} />
-      <div className="mt-12 border-t pt-6">
+      <div className="mt-12 flex flex-wrap gap-3 border-t pt-6">
+        {!removed && <RemoveOnRequestButton vendorId={vendorId} name={values.nameRu} />}
         <DeleteVendorButton vendorId={vendorId} name={values.nameRu} />
       </div>
     </>
+  );
+}
+
+function RemovedBlock({ vendorId, hasOwner }: { vendorId: string; hasOwner: boolean }) {
+  return (
+    <section className="mb-6 flex flex-col gap-3 rounded-[20px] bg-destructive/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 text-sm">
+        <p className="font-medium text-foreground">Просил удалить</p>
+        <p className="mt-1 text-muted-foreground">
+          Скрыт с сайта, фото удалены, личной ссылки нет.
+          {hasOwner && " Владелец видит в кабинете, что страница снята по его просьбе, и не может её править."}
+        </p>
+      </div>
+      <RestoreVendorButton vendorId={vendorId} />
+    </section>
   );
 }
 

@@ -97,8 +97,13 @@ export async function submitApplication(
     const existing = await prisma.vendorApplication.findUnique({
       where: { accountId: account.id },
       // All of the card's photos, hidden ones too: their files must never be removed from here.
-      select: { photoUrls: true, vendor: { select: { photos: { select: { blobUrl: true } } } } },
+      select: {
+        photoUrls: true,
+        vendor: { select: { removalRequested: true, photos: { select: { blobUrl: true } } } },
+      },
     });
+    // The page was taken down at the vendor's request: there is nothing left to edit.
+    if (existing?.vendor?.removalRequested) return { status: "error", values };
     const onCard = new Set(existing?.vendor?.photos.map((photo) => photo.blobUrl));
     const known = new Set([...(existing?.photoUrls ?? []), ...onCard]);
     if (!(await validPhotos(account.id, photos, known, onCard))) {

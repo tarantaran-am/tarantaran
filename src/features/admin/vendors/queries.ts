@@ -13,11 +13,15 @@ export type VendorStatusFilter = "all" | "published" | "hidden";
 
 export type VendorVerificationFilter = "all" | "verified" | "unverified";
 
+// Vendors who asked to be removed are left out of the list unless asked for.
+export type VendorRemovalFilter = "hide" | "only" | "all";
+
 export type VendorListFilters = {
   query: string;
   category: string;
   status: VendorStatusFilter;
   verification: VendorVerificationFilter;
+  removal: VendorRemovalFilter;
 };
 
 const STATUS_WHERE: Record<VendorStatusFilter, Prisma.VendorWhereInput> = {
@@ -32,7 +36,13 @@ const VERIFICATION_WHERE: Record<VendorVerificationFilter, Prisma.VendorWhereInp
   unverified: { isVerified: false },
 };
 
-export async function listVendors({ query, category, status, verification }: VendorListFilters) {
+const REMOVAL_WHERE: Record<VendorRemovalFilter, Prisma.VendorWhereInput> = {
+  hide: { removalRequested: false },
+  only: { removalRequested: true },
+  all: {},
+};
+
+export async function listVendors({ query, category, status, verification, removal }: VendorListFilters) {
   await requireAdmin();
 
   // AND keeps the filters from overwriting each other's keys.
@@ -41,6 +51,7 @@ export async function listVendors({ query, category, status, verification }: Ven
       isCategory(category) ? { OR: [{ category }, { extraCategories: { has: category } }] } : {},
       STATUS_WHERE[status],
       VERIFICATION_WHERE[verification],
+      REMOVAL_WHERE[removal],
       query
         ? {
             OR: [
@@ -65,6 +76,7 @@ export async function listVendors({ query, category, status, verification }: Ven
       extraCategories: true,
       isPublished: true,
       isVerified: true,
+      removalRequested: true,
       marzes: true,
       claimToken: true,
       application: { select: { account: { select: { email: true } } } },
@@ -80,12 +92,19 @@ export async function getVendorOwner(vendorId: string) {
     where: { id: vendorId },
     select: {
       claimToken: true,
+      removalRequested: true,
       application: {
         select: { id: true, status: true, account: { select: { email: true, name: true, createdAt: true } } },
       },
     },
   });
-  return vendor && { claimToken: vendor.claimToken, owner: vendor.application };
+  return (
+    vendor && {
+      claimToken: vendor.claimToken,
+      owner: vendor.application,
+      removalRequested: vendor.removalRequested,
+    }
+  );
 }
 
 export async function getVendorFormValues(id: string): Promise<{ values: VendorFormValues; slug: string } | null> {

@@ -21,6 +21,17 @@ export async function ApplicationPanel({ accountId }: { accountId: string }) {
   });
 
   const card = application?.vendor ?? null;
+  // Taken down at the vendor's request: no form, only the notice. The admin can bring it back.
+  if (card?.removalRequested) {
+    return (
+      <section className="flex flex-col gap-8">
+        <h2 className="font-serif text-[length:var(--text-section-sm)] leading-tight text-foreground">{t("title")}</h2>
+        <Notice tone="rejected" icon={<MessageCircleWarning />} title={t("removed.title")} text={t("removed.text")}>
+          <ChatLinks className="mt-4" />
+        </Notice>
+      </section>
+    );
+  }
   const status = application?.status;
   // An approved application whose card the admin has since deleted starts over as a new one, without
   // the photos: their files went with the card.

@@ -18,10 +18,11 @@ export type CardStats = {
 export async function getCardStats(accountId: string, now = new Date()): Promise<CardStats | null> {
   const application = await prisma.vendorApplication.findUnique({
     where: { accountId },
-    select: { vendorId: true },
+    select: { vendorId: true, vendor: { select: { removalRequested: true } } },
   });
   const vendorId = application?.vendorId;
-  if (!vendorId) return null;
+  // A page taken down at the vendor's request has no statistics to show.
+  if (!vendorId || application.vendor?.removalRequested) return null;
 
   const since = new Date(now.getTime() - RECENT_DAYS * DAY_MS);
   const recent = { createdAt: { gte: since } };

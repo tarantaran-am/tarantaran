@@ -98,6 +98,9 @@ model Vendor {
   /// Set by an admin once the vendor confirmed the listing: they applied themselves, or answered and agreed.
   /// Shown as a badge, and such vendors come first in the catalog.
   isVerified         Boolean            @default(false) @map("is_verified")
+  /// The vendor asked to be taken off the site. The card is kept, without photos, so the same vendor is
+  /// never added again by mistake; it is never shown while this is set, whatever isPublished says.
+  removalRequested   Boolean            @default(false) @map("removal_requested")
   /// The vendor's personal link (/claim/<token>) while no account owns the card: whoever signs in by it
   /// becomes the owner, and it is cleared. A card's owner is the account whose application points at it.
   claimToken         String?            @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)")) @map("claim_token")

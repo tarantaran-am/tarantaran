@@ -1,7 +1,7 @@
 // Sorting of the admin vendor table by a column header. It lives in the URL (?sort=&dir=) next to the
 // filters; with no sort the list keeps the query's own order (newest first).
 
-export const VENDOR_SORT_COLUMNS = ["name", "category", "photos", "shown", "verified", "owner"] as const;
+export const VENDOR_SORT_COLUMNS = ["name", "category", "photos", "shown", "verified", "owner", "removal"] as const;
 
 export type VendorSortColumn = (typeof VENDOR_SORT_COLUMNS)[number];
 export type SortDirection = "asc" | "desc";
@@ -16,6 +16,7 @@ export const FIRST_DIRECTION: Record<VendorSortColumn, SortDirection> = {
   shown: "asc",
   verified: "asc",
   owner: "asc",
+  removal: "asc",
 };
 
 export function parseVendorSort(sort: unknown, dir: unknown): VendorSort {
@@ -35,6 +36,7 @@ type SortableVendor = {
   nameRu: string;
   isPublished: boolean;
   isVerified: boolean;
+  removalRequested: boolean;
   claimToken: string | null;
   application: { account: { email: string } } | null;
   _count: { photos: number };
@@ -74,6 +76,8 @@ export function sortVendors<T extends SortableVendor>(
         return [vendor.isPublished ? 0 : 1];
       case "verified":
         return [vendor.isVerified ? 0 : 1];
+      case "removal":
+        return [vendor.removalRequested ? 0 : 1];
       case "owner":
         // Accounts by e-mail, then cards with only a handover link, then no owner at all.
         if (vendor.application) return [0, vendor.application.account.email];

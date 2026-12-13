@@ -964,6 +964,10 @@
     "description": "Tell us about yourself — we'll review your application and set up your page in the Taran Taran catalog. We'll add photos of your work together once it's approved.",
     "adminMessage": "Message from Taran Taran",
     "openCard": "Open listing",
+    "removed": {
+      "title": "Your page is off the site",
+      "text": "We took your page off the Taran Taran catalog at your request. If you change your mind, message us and we will bring it back."
+    },
     "status": {
       "pending": {
         "title": "Application under review",

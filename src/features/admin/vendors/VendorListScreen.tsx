@@ -12,6 +12,7 @@ import {
   getVendorOptions,
   listVendors,
   type VendorListFilters,
+  type VendorRemovalFilter,
   type VendorStatusFilter,
   type VendorVerificationFilter,
 } from "./queries";
@@ -29,6 +30,12 @@ const VERIFICATION_OPTIONS: { value: VendorVerificationFilter; label: string }[]
   { value: "unverified", label: "Не подтверждённые" },
 ];
 
+const REMOVAL_OPTIONS: { value: VendorRemovalFilter; label: string }[] = [
+  { value: "hide", label: "Без просивших удалить" },
+  { value: "only", label: "Просили удалить" },
+  { value: "all", label: "Все, вместе с удалёнными" },
+];
+
 export async function VendorListScreen({ filters, sort }: { filters: VendorListFilters; sort: VendorSort }) {
   await requireAdmin();
   const [found, options] = await Promise.all([listVendors(filters), getVendorOptions()]);
@@ -37,7 +44,11 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
     [vendor.category, ...vendor.extraCategories].map((c) => categoryLabel.get(c)).join(", ");
   const vendors = sortVendors(found, sort, categoryText);
   const filtered = Boolean(
-    filters.query || filters.category || filters.status !== "all" || filters.verification !== "all",
+    filters.query ||
+    filters.category ||
+    filters.status !== "all" ||
+    filters.verification !== "all" ||
+    filters.removal !== "hide",
   );
 
   return (
@@ -70,6 +81,13 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
             options: VERIFICATION_OPTIONS,
             value: filters.verification,
           },
+          {
+            kind: "select",
+            name: "removal",
+            label: "Удаление",
+            options: REMOVAL_OPTIONS,
+            value: filters.removal,
+          },
         ]}
       >
         {/* Keep the sort when a filter changes: the filters rebuild the URL from this form. */}
@@ -99,6 +117,7 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                 <SortHeader column="shown" label="На сайте" filters={filters} sort={sort} />
                 <SortHeader column="verified" label="Подтверждён" filters={filters} sort={sort} />
                 <SortHeader column="owner" label="Владелец" filters={filters} sort={sort} />
+                <SortHeader column="removal" label="Удаление" filters={filters} sort={sort} />
               </tr>
             </thead>
             <tbody>
@@ -135,6 +154,9 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                       <ClaimLink token={vendor.claimToken} />
                     ) : null}
                   </td>
+                  <td className="px-5 py-3 text-xs whitespace-nowrap text-destructive">
+                    {vendor.removalRequested && "Просил удалить"}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -165,6 +187,7 @@ function SortHeader({
   if (filters.category) params.set("category", filters.category);
   if (filters.status !== "all") params.set("status", filters.status);
   if (filters.verification !== "all") params.set("verified", filters.verification);
+  if (filters.removal !== "hide") params.set("removal", filters.removal);
   params.set("sort", next.column);
   params.set("dir", next.direction);
   const Icon = active === "asc" ? ArrowUp : active === "desc" ? ArrowDown : ArrowUpDown;

@@ -117,6 +117,64 @@ export async function releaseVendor(vendorId: string): Promise<void> {
   revalidatePath("/[locale]/account", "page");
 }
 
+// The vendor asked to be taken off the site. The card is kept so the same vendor is never added again by
+// mistake, but it is hidden, loses the badge and the personal link, and its photos are deleted: from the
+// card, from the owner's proposal, and from Storage. An owner stays linked and sees in the account that the
+// page was removed at their request; they can no longer edit it.
+export async function removeVendorOnRequest(vendorId: string): Promise<void> {
+  await requireAdmin();
+  const vendor = await prisma.vendor.findUnique({
+    where: { id: vendorId },
+    select: { photos: { select: { blobUrl: true } }, application: { select: { id: true, photoUrls: true } } },
+  });
+  if (!vendor) return;
+
+  await prisma.$transaction([
+    prisma.photo.deleteMany({ where: { vendorId } }),
+    prisma.vendor.update({
+      where: { id: vendorId },
+      data: { removalRequested: true, isPublished: false, isVerified: false, claimToken: null },
+    }),
+    ...(vendor.application
+      ? [prisma.vendorApplication.update({ where: { id: vendor.application.id }, data: { photoUrls: [] } })]
+      : []),
+  ]);
+
+  // The rows are gone either way; files left behind in Storage are harmless, so a failure here isn't fatal.
+  const urls = new Set([...vendor.photos.map((photo) => photo.blobUrl), ...(vendor.application?.photoUrls ?? [])]);
+  const { pathFromPublicUrl, removeObjects } = bucketStorage("vendors");
+  const paths = [...urls].map(pathFromPublicUrl).filter((path) => path !== null);
+  await removeObjects(paths).catch((error) => Sentry.captureException(error));
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/[locale]/account", "page");
+  refreshPublicPages();
+}
+
+// The vendor changed their mind: back on the site, with no photos until new ones are added. A card with no
+// owner gets a new personal link; the old one stays dead.
+export async function restoreRemovedVendor(vendorId: string): Promise<void> {
+  await requireAdmin();
+  const vendor = await prisma.vendor.findUnique({
+    where: { id: vendorId },
+    select: { application: { select: { id: true } } },
+  });
+  if (!vendor) return;
+
+  await prisma.vendor.update({
+    where: { id: vendorId },
+    data: {
+      removalRequested: false,
+      isPublished: true,
+      ...(vendor.application ? {} : { claimToken: newClaimToken() }),
+    },
+  });
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/[locale]/account", "page");
+  refreshPublicPages();
+}
+
 // The ticks in the vendor list. Both change the public pages: being shown, and the badge and catalog order.
 export async function setVendorPublished(vendorId: string, published: boolean): Promise<void> {
   await requireAdmin();
