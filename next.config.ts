@@ -78,11 +78,14 @@ const nextConfig: NextConfig = {
     // AVIF where the browser supports it (about a fifth lighter than WebP), WebP otherwise.
     formats: ["image/avif", "image/webp"],
     qualities: [BACKDROP_QUALITY, DEFAULT_QUALITY],
-    // Every distinct width is a separate billed transformation on Vercel Hobby (5,000/month),
-    // so the list is short and stops at 1920.
-    deviceSizes: [640, 828, 1080, 1200, 1920],
-    // Vendor photos rarely change; keep optimized copies for 31 days instead of re-making them.
-    minimumCacheTTL: 60 * 60 * 24 * 31,
+    // Every distinct width is one more billed transformation on Vercel and one more download of the
+    // original from Supabase Storage, so the lists are short. 1200 fits iPhones (390px at 3x), most
+    // of the visitors; 384 fits 120px thumbnails at 3x.
+    deviceSizes: [640, 1200, 1920],
+    imageSizes: [128, 384],
+    // A photo never changes at its address (a new upload gets a new name), so optimized copies can
+    // be kept for a year instead of being re-made.
+    minimumCacheTTL: 60 * 60 * 24 * 365,
     remotePatterns: [
       {
         protocol: "https",

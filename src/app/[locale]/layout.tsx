@@ -15,7 +15,8 @@ import { Footer } from "@/shared/components/Footer";
 import { OfflineSupport } from "@/shared/components/OfflineSupport";
 import { cn } from "cn";
 
-export const revalidate = 3600;
+// No timed revalidation: pages are rebuilt on deploy, and admin edits refresh them through
+// refreshPublicPages(). A timer only made crawlers trigger rebuilds of unchanged pages.
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
