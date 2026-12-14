@@ -1,10 +1,11 @@
 import type { OutreachStatus } from "@/generated/prisma/enums";
 import { OUTREACH_STATUSES } from "./outreach";
+import { instagramHandle } from "@/shared/config/social";
 
 // Sorting of the admin vendor table by a column header. It lives in the URL (?sort=&dir=) next to the
 // filters; with no sort the list keeps the query's own order (newest first).
 
-export const VENDOR_SORT_COLUMNS = ["name", "category", "photos", "shown", "outreach", "owner"] as const;
+export const VENDOR_SORT_COLUMNS = ["name", "instagram", "category", "photos", "shown", "outreach", "owner"] as const;
 
 export type VendorSortColumn = (typeof VENDOR_SORT_COLUMNS)[number];
 export type SortDirection = "asc" | "desc";
@@ -13,6 +14,7 @@ export type VendorSort = { column: VendorSortColumn; direction: SortDirection } 
 // Counts read best biggest first, so the first click on them sorts descending; text columns go A→Z.
 export const FIRST_DIRECTION: Record<VendorSortColumn, SortDirection> = {
   name: "asc",
+  instagram: "asc",
   category: "asc",
   photos: "desc",
   // The tick columns start with the ticked vendors.
@@ -37,6 +39,7 @@ export function nextVendorSort(current: VendorSort, column: VendorSortColumn): N
 
 type SortableVendor = {
   nameRu: string;
+  instagram: string | null;
   isPublished: boolean;
   outreachStatus: OutreachStatus;
   claimToken: string | null;
@@ -70,6 +73,9 @@ export function sortVendors<T extends SortableVendor>(
     switch (sort.column) {
       case "name":
         return [vendor.nameRu];
+      case "instagram":
+        // Vendors without Instagram go last either way round.
+        return vendor.instagram ? [0, instagramHandle(vendor.instagram)] : [sort.direction === "asc" ? 1 : -1, ""];
       case "category":
         return [categoryText(vendor)];
       case "photos":

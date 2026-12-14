@@ -47,6 +47,7 @@ export async function listVendors({ query, category, status, outreach }: VendorL
               { nameHy: { contains: query, mode: "insensitive" } },
               { nameEn: { contains: query, mode: "insensitive" } },
               { slug: { contains: query, mode: "insensitive" } },
+              { instagram: { contains: query.replace(/^@/, ""), mode: "insensitive" } },
             ],
           }
         : {},
@@ -60,6 +61,7 @@ export async function listVendors({ query, category, status, outreach }: VendorL
       id: true,
       slug: true,
       nameRu: true,
+      instagram: true,
       category: true,
       extraCategories: true,
       isPublished: true,

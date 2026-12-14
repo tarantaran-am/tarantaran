@@ -31,6 +31,13 @@ export function socialUrl(network: SocialNetwork, value: string): string {
   }
 }
 
+// The bare nickname from what the admin stored: "@name", "name" or a profile link.
+export function instagramHandle(value: string): string {
+  const trimmed = value.trim();
+  const fromUrl = trimmed.match(/instagram\.com\/([^/?#]+)/i)?.[1];
+  return (fromUrl ?? trimmed).replace(/^@/, "");
+}
+
 export const CONTACT_EVENT_KINDS = ["reveal", ...SOCIAL_NETWORKS] as const;
 
 export type ContactEventKind = (typeof CONTACT_EVENT_KINDS)[number];

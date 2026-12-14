@@ -159,6 +159,35 @@ async function undecline(vendorId: string, status: OutreachStatus, hasOwner: boo
   });
 }
 
+// Deletes the card for good, for one that is out of date or wrong (a vendor who doesn't want to be on the
+// site is "declined" instead, so they are never added again). Photos, contact stats, leads and favorites go
+// with it (cascade), and so does the owner's application: their account stays, left without a card. The
+// photo files, the card's and the application's, are cleared from Storage.
+export async function deleteVendor(vendorId: string): Promise<void> {
+  await requireAdmin();
+  const vendor = await prisma.vendor.findUnique({
+    where: { id: vendorId },
+    select: { photos: { select: { blobUrl: true } }, application: { select: { photoUrls: true } } },
+  });
+  if (!vendor) redirect("/admin/vendors");
+
+  await prisma.$transaction([
+    prisma.vendorApplication.deleteMany({ where: { vendorId } }),
+    prisma.vendor.deleteMany({ where: { id: vendorId } }),
+  ]);
+
+  // The rows are gone either way; files left behind in Storage are harmless, so a failure here isn't fatal.
+  const urls = new Set([...vendor.photos.map((photo) => photo.blobUrl), ...(vendor.application?.photoUrls ?? [])]);
+  const { pathFromPublicUrl, removeObjects } = bucketStorage("vendors");
+  const paths = [...urls].map(pathFromPublicUrl).filter((path) => path !== null);
+  await removeObjects(paths).catch((error) => Sentry.captureException(error));
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/[locale]/account", "page");
+  refreshPublicPages();
+  redirect("/admin/vendors");
+}
+
 // The "На сайте" tick in the vendor list.
 export async function setVendorPublished(vendorId: string, published: boolean): Promise<void> {
   await requireAdmin();

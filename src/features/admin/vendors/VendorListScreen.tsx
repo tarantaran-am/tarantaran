@@ -1,13 +1,15 @@
 import Link from "next/link";
 import type { Route } from "next";
+import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "cn";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
-import { AdminFilters } from "@/features/admin/AdminFilters";
+import { AdminFilterControl, AdminFilterForm } from "@/features/admin/AdminFilters";
 import { ClaimLink } from "./ClaimLink";
 import { VendorTickBox } from "./VendorTickBox";
+import { OutreachSelect } from "./OutreachSelect";
 import {
   getVendorOptions,
   listVendors,
@@ -15,12 +17,13 @@ import {
   type VendorOutreachFilter,
   type VendorStatusFilter,
 } from "./queries";
+import { instagramHandle, socialUrl } from "@/shared/config/social";
 import { OUTREACH_LABELS, OUTREACH_STATUSES } from "./outreach";
 import { nextVendorSort, sortVendors, type VendorSort, type VendorSortColumn } from "./sort";
 
 const STATUS_OPTIONS: { value: VendorStatusFilter; label: string }[] = [
   { value: "all", label: "Все" },
-  { value: "published", label: "Опубликованные" },
+  { value: "published", label: "На сайте" },
   { value: "hidden", label: "Скрытые" },
 ];
 
@@ -50,26 +53,8 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
         }
       />
 
-      <AdminFilters
-        fields={[
-          { kind: "search", name: "q", placeholder: "Название или адрес страницы", value: filters.query },
-          {
-            kind: "select",
-            name: "category",
-            label: "Категория",
-            options: [{ value: "", label: "Все категории" }, ...options.categories],
-            value: filters.category,
-          },
-          { kind: "select", name: "status", label: "Публикация", options: STATUS_OPTIONS, value: filters.status },
-          {
-            kind: "select",
-            name: "outreach",
-            label: "Статус",
-            options: OUTREACH_OPTIONS,
-            value: filters.outreach,
-          },
-        ]}
-      >
+      {/* Each filter sits over its own column; the form wraps the table so they all go into one URL. */}
+      <AdminFilterForm>
         {/* Keep the sort when a filter changes: the filters rebuild the URL from this form. */}
         {sort && (
           <>
@@ -77,21 +62,68 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
             <input type="hidden" name="dir" value={sort.direction} />
           </>
         )}
-        {(filtered || sort) && (
-          <Link href="/admin/vendors" className={buttonVariants({ variant: "ghost" })}>
-            Сбросить
-          </Link>
-        )}
-      </AdminFilters>
-
-      {vendors.length === 0 ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">Никого не нашлось.</p>
-      ) : (
         <div className="overflow-x-auto rounded-[20px] border border-border">
           <table className="w-full text-sm">
             <thead className="text-left text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+              <tr className="tracking-normal normal-case">
+                <FilterCell>
+                  <AdminFilterControl
+                    field={{
+                      kind: "search",
+                      name: "q",
+                      placeholder: "Название или Instagram",
+                      value: filters.query,
+                    }}
+                    className="w-full min-w-48"
+                  />
+                </FilterCell>
+                <FilterCell />
+                <FilterCell>
+                  <AdminFilterControl
+                    field={{
+                      kind: "select",
+                      name: "category",
+                      label: "Категория",
+                      options: [{ value: "", label: "Все категории" }, ...options.categories],
+                      value: filters.category,
+                    }}
+                  />
+                </FilterCell>
+                <FilterCell />
+                <FilterCell>
+                  <AdminFilterControl
+                    field={{
+                      kind: "select",
+                      name: "status",
+                      label: "На сайте",
+                      options: STATUS_OPTIONS,
+                      value: filters.status,
+                    }}
+                    className="min-w-32"
+                  />
+                </FilterCell>
+                <FilterCell>
+                  <AdminFilterControl
+                    field={{
+                      kind: "select",
+                      name: "outreach",
+                      label: "Статус",
+                      options: OUTREACH_OPTIONS,
+                      value: filters.outreach,
+                    }}
+                  />
+                </FilterCell>
+                <FilterCell>
+                  {(filtered || sort) && (
+                    <Link href="/admin/vendors" className={buttonVariants({ variant: "ghost" })}>
+                      Сбросить
+                    </Link>
+                  )}
+                </FilterCell>
+              </tr>
               <tr className="border-b border-border">
                 <SortHeader column="name" label="Подрядчик" filters={filters} sort={sort} />
+                <SortHeader column="instagram" label="Instagram" filters={filters} sort={sort} />
                 <SortHeader column="category" label="Категория" filters={filters} sort={sort} />
                 <SortHeader column="photos" label="Фото" filters={filters} sort={sort} alignRight />
                 <SortHeader column="shown" label="На сайте" filters={filters} sort={sort} />
@@ -100,6 +132,13 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
               </tr>
             </thead>
             <tbody>
+              {vendors.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-16 text-center text-sm text-muted-foreground">
+                    Никого не нашлось.
+                  </td>
+                </tr>
+              )}
               {vendors.map((vendor) => (
                 <tr key={vendor.id} className="border-b border-border last:border-0 hover:bg-muted/40">
                   <td className="px-5 py-3">
@@ -107,6 +146,18 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                       {vendor.nameRu}
                     </Link>
                     <div className="text-xs text-muted-foreground">{vendor.slug}</div>
+                  </td>
+                  <td className="px-5 py-3 whitespace-nowrap">
+                    {vendor.instagram && (
+                      <a
+                        href={socialUrl("instagram", vendor.instagram)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-foreground hover:underline"
+                      >
+                        @{instagramHandle(vendor.instagram)}
+                      </a>
+                    )}
                   </td>
                   <td className="px-5 py-3 text-muted-foreground">{categoryText(vendor)}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{vendor._count.photos}</td>
@@ -118,14 +169,8 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                       label={`Показывать ${vendor.nameRu} на сайте`}
                     />
                   </td>
-                  <td
-                    className={cn(
-                      "px-5 py-3 text-xs whitespace-nowrap",
-                      vendor.outreachStatus === "declined" ? "text-destructive" : "text-muted-foreground",
-                      vendor.outreachStatus === "agreed" && "text-foreground",
-                    )}
-                  >
-                    {OUTREACH_LABELS[vendor.outreachStatus]}
+                  <td className="px-5 py-3">
+                    <OutreachSelect vendorId={vendor.id} name={vendor.nameRu} status={vendor.outreachStatus} compact />
                   </td>
                   <td className="px-5 py-3">
                     {vendor.application ? (
@@ -139,9 +184,13 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
             </tbody>
           </table>
         </div>
-      )}
+      </AdminFilterForm>
     </>
   );
+}
+
+function FilterCell({ children }: { children?: ReactNode }) {
+  return <td className="px-3 pt-3 pb-1 align-top">{children}</td>;
 }
 
 function SortHeader({

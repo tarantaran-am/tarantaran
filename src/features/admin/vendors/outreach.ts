@@ -14,3 +14,11 @@ export const OUTREACH_LABELS: Record<OutreachStatus, string> = {
   agreed: "Подтверждён",
   declined: "Не согласен",
 };
+
+// In the vendor list: Подтверждён green, waiting yellow, Не согласен red; not written to yet stays grey.
+export const OUTREACH_COLORS: Record<OutreachStatus, string> = {
+  not_contacted: "text-muted-foreground",
+  awaiting_reply: "font-medium text-yellow-600",
+  agreed: "font-medium text-emerald-600",
+  declined: "font-medium text-destructive",
+};

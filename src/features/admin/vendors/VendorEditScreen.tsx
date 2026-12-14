@@ -9,6 +9,7 @@ import { PhotoManager } from "@/features/admin/photos/PhotoManager";
 import { ClaimLink } from "./ClaimLink";
 import { ReleaseVendorButton } from "./ReleaseVendorButton";
 import { OutreachSelect } from "./OutreachSelect";
+import { DeleteVendorButton } from "./DeleteVendorButton";
 import { getVendorFormValues, getVendorOptions, getVendorOwner, getVendorPhotos } from "./queries";
 
 export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
@@ -62,6 +63,21 @@ export async function VendorEditScreen({ vendorId }: { vendorId: string }) {
       <OwnerBlock vendorId={vendorId} ownership={ownership} />
       <PhotoManager vendorId={vendorId} photos={photos} />
       <VendorForm vendorId={vendorId} initialValues={values} options={options} />
+      <section className="mt-12 flex flex-col gap-3 rounded-[20px] border border-destructive/30 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 text-sm">
+          <p className="font-medium text-foreground">Удаление</p>
+          <p className="mt-1 text-muted-foreground">
+            Для неактуальной или ошибочной карточки: она удалится из базы вместе с фото, заявками, статистикой и
+            избранным{ownership.owner ? ", а владелец останется без карточки" : ""}. Если подрядчик просто не хочет быть
+            на сайте, ставьте «Не согласен»: карточка останется в админке, и его не добавят снова.
+          </p>
+        </div>
+        <DeleteVendorButton
+          vendorId={vendorId}
+          name={values.nameRu}
+          ownerEmail={ownership.owner?.account.email ?? null}
+        />
+      </section>
     </>
   );
 }
