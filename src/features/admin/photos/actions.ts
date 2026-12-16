@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/shared/lib/db";
 import { requireAdmin } from "@/features/admin/auth/dal";
-import { refreshPublicPages } from "@/features/admin/revalidate";
+import { readVendorPagesState, refreshVendorPages } from "@/features/admin/revalidate";
 import { isPhotoExtension, type PhotoExtension } from "@/shared/lib/photo/limits";
 import { bucketStorage } from "@/shared/lib/storage";
 import { MAX_PHOTOS } from "./limits";
@@ -51,7 +51,7 @@ export async function addPhoto(vendorId: string, path: string): Promise<{ error?
       sortOrder: Math.max(-1, ...photos.map((photo) => photo.sortOrder)) + 1,
     },
   });
-  refresh(vendorId);
+  await refresh(vendorId);
   return {};
 }
 
@@ -61,13 +61,13 @@ export async function setCoverPhoto(photoId: string): Promise<void> {
     prisma.photo.updateMany({ where: { vendorId: photo.vendorId }, data: { isCover: false } }),
     prisma.photo.update({ where: { id: photoId }, data: { isCover: true } }),
   ]);
-  refresh(photo.vendorId);
+  await refresh(photo.vendorId);
 }
 
 export async function setPhotoVisible(photoId: string, visible: boolean): Promise<void> {
   const photo = await findPhoto(photoId);
   await prisma.photo.update({ where: { id: photoId }, data: { isApproved: visible } });
-  refresh(photo.vendorId);
+  await refresh(photo.vendorId);
 }
 
 // Saves the order the admin arranged, by drag and drop or the arrow buttons. The list must be
@@ -87,7 +87,7 @@ export async function reorderPhotos(vendorId: string, photoIds: string[]): Promi
   await prisma.$transaction(
     photoIds.map((id, index) => prisma.photo.update({ where: { id }, data: { sortOrder: index } })),
   );
-  refresh(vendorId);
+  await refresh(vendorId);
 }
 
 export async function deletePhoto(photoId: string): Promise<void> {
@@ -102,7 +102,7 @@ export async function deletePhoto(photoId: string): Promise<void> {
   // The row is gone either way; a file left behind in Storage is harmless, so a failure here isn't fatal.
   const path = pathFromPublicUrl(photo.blobUrl);
   if (path) await removeObjects([path]).catch(() => {});
-  refresh(photo.vendorId);
+  await refresh(photo.vendorId);
 }
 
 async function findPhoto(photoId: string) {
@@ -110,7 +110,9 @@ async function findPhoto(photoId: string) {
   return prisma.photo.findUniqueOrThrow({ where: { id: photoId } });
 }
 
-function refresh(vendorId: string) {
+// Photos show only on the vendor's own page (the catalog cards are rendered on every request).
+async function refresh(vendorId: string) {
   revalidatePath(`/admin/vendors/${vendorId}`);
-  refreshPublicPages();
+  const vendor = await readVendorPagesState(vendorId);
+  refreshVendorPages(vendor, vendor);
 }

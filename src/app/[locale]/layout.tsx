@@ -16,7 +16,7 @@ import { OfflineSupport } from "@/shared/components/OfflineSupport";
 import { cn } from "cn";
 
 // No timed revalidation: pages are rebuilt on deploy, and admin edits refresh them through
-// refreshPublicPages(). A timer only made crawlers trigger rebuilds of unchanged pages.
+// refreshVendorPages(). A timer only made crawlers trigger rebuilds of unchanged pages.
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

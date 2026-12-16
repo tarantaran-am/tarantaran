@@ -10,4 +10,9 @@ export const SHOWN_VENDOR = {
   outreachStatus: { not: "declined" },
 } satisfies Prisma.VendorWhereInput;
 
+// SHOWN_VENDOR for a vendor already loaded.
+export function isShownVendor(vendor: { isPublished: boolean; outreachStatus: string }): boolean {
+  return vendor.isPublished && vendor.outreachStatus !== "declined";
+}
+
 export const VERIFIED_VENDOR = { outreachStatus: "agreed" } satisfies Prisma.VendorWhereInput;

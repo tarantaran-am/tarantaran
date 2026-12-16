@@ -6,7 +6,7 @@ import * as Sentry from "@sentry/nextjs";
 import { Prisma, type OutreachStatus } from "@/generated/prisma/client";
 import { prisma } from "@/shared/lib/db";
 import { requireAdmin } from "@/features/admin/auth/dal";
-import { refreshPublicPages } from "@/features/admin/revalidate";
+import { readVendorPagesState, refreshVendorPages } from "@/features/admin/revalidate";
 import { bucketStorage } from "@/shared/lib/storage";
 import { newClaimToken } from "@/features/vendor-claim/claim";
 import { OUTREACH_STATUSES } from "./outreach";
@@ -53,6 +53,7 @@ export async function saveVendor(
   const data = parsed.data;
 
   let id = vendorId;
+  const before = vendorId ? await readVendorPagesState(vendorId) : null;
   try {
     if (id) {
       await prisma.vendor.update({ where: { id }, data });
@@ -67,7 +68,7 @@ export async function saveVendor(
     return { status: "error", values };
   }
 
-  refreshPublicPages();
+  refreshVendorPages(before, await readVendorPagesState(id));
   if (!vendorId) redirect(`/admin/vendors/${id}`);
   return { status: "saved", values };
 }
@@ -114,6 +115,7 @@ export async function setVendorOutreach(vendorId: string, status: OutreachStatus
     },
   });
   if (!vendor || vendor.outreachStatus === status) return;
+  const before = await readVendorPagesState(vendorId);
 
   if (status === "declined") await decline(vendorId, vendor);
   else if (vendor.outreachStatus === "declined") await undecline(vendorId, status, Boolean(vendor.application));
@@ -121,7 +123,7 @@ export async function setVendorOutreach(vendorId: string, status: OutreachStatus
 
   revalidatePath("/admin", "layout");
   revalidatePath("/[locale]/account", "page");
-  refreshPublicPages();
+  refreshVendorPages(before, await readVendorPagesState(vendorId));
 }
 
 // The vendor doesn't want to be on the site. The card is kept so the same vendor is never added again by
@@ -170,6 +172,7 @@ export async function deleteVendor(vendorId: string): Promise<void> {
     select: { photos: { select: { blobUrl: true } }, application: { select: { photoUrls: true } } },
   });
   if (!vendor) redirect("/admin/vendors");
+  const before = await readVendorPagesState(vendorId);
 
   await prisma.$transaction([
     prisma.vendorApplication.deleteMany({ where: { vendorId } }),
@@ -184,14 +187,15 @@ export async function deleteVendor(vendorId: string): Promise<void> {
 
   revalidatePath("/admin", "layout");
   revalidatePath("/[locale]/account", "page");
-  refreshPublicPages();
+  refreshVendorPages(before, null);
   redirect("/admin/vendors");
 }
 
 // The "На сайте" tick in the vendor list.
 export async function setVendorPublished(vendorId: string, published: boolean): Promise<void> {
   await requireAdmin();
+  const before = await readVendorPagesState(vendorId);
   await prisma.vendor.updateMany({ where: { id: vendorId }, data: { isPublished: published } });
   revalidatePath("/admin", "layout");
-  refreshPublicPages();
+  refreshVendorPages(before, await readVendorPagesState(vendorId));
 }

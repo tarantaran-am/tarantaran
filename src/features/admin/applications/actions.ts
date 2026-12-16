@@ -7,7 +7,7 @@ import { Prisma, type VendorApplication } from "@/generated/prisma/client";
 import { prisma } from "@/shared/lib/db";
 import { z } from "@/shared/lib/zod";
 import { requireAdmin } from "@/features/admin/auth/dal";
-import { refreshPublicPages } from "@/features/admin/revalidate";
+import { readVendorPagesState, refreshVendorPages } from "@/features/admin/revalidate";
 import { vendorSchema } from "@/features/admin/vendors/schema";
 import { CARD_SELECT, mergeExtraCategories } from "@/features/vendor-application/card";
 import { SOCIAL_NETWORKS } from "@/shared/config/social";
@@ -49,9 +49,11 @@ export async function approveApplication(
 
   const adminMessage = message.data || null;
   let result: { vendorId: string; removedFiles: string[] };
+  let before: Awaited<ReturnType<typeof readVendorPagesState>> = null;
   try {
     const application = await prisma.vendorApplication.findUnique({ where: { id }, select: { vendorId: true } });
     if (application?.vendorId) {
+      before = await readVendorPagesState(application.vendorId);
       result = await applyChanges(id, application.vendorId, adminMessage);
     } else {
       const slug = vendorSchema.shape.slug.safeParse(values.slug);
@@ -71,7 +73,7 @@ export async function approveApplication(
   await removeObjects(paths).catch((error) => Sentry.captureException(error));
 
   refreshPages(id);
-  refreshPublicPages();
+  refreshVendorPages(before, await readVendorPagesState(result.vendorId));
   redirect(`/admin/vendors/${result.vendorId}`);
 }
 

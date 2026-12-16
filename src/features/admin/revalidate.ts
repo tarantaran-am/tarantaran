@@ -1,9 +1,17 @@
 import "server-only";
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
+import { prisma } from "@/shared/lib/db";
+import { VENDOR_PAGES_SELECT, vendorTagsToRefresh, type VendorPagesState } from "./vendor-pages";
 
-// Vendors show up on the home page, in the catalog, in categories and in the sitemap:
-// refreshing every public page is simpler than tracking each place, and the site is small.
-export function refreshPublicPages() {
-  revalidatePath("/[locale]", "layout");
-  revalidatePath("/sitemap.xml");
+// Read before and after a change to a vendor; null when there is no such vendor (not yet, or no longer).
+export function readVendorPagesState(vendorId: string): Promise<VendorPagesState | null> {
+  return prisma.vendor.findUnique({ where: { id: vendorId }, select: VENDOR_PAGES_SELECT });
+}
+
+// Refreshes only the public pages the change shows up on: expires the vendor data it made stale, and
+// Next.js rebuilds the pages that read it on their next visit. See vendor-pages.ts. updateTag, not
+// revalidateTag: the next visitor waits for the fresh page instead of being served the old one.
+// Server Actions only.
+export function refreshVendorPages(before: VendorPagesState | null, after: VendorPagesState | null) {
+  for (const tag of vendorTagsToRefresh(before, after)) updateTag(tag);
 }

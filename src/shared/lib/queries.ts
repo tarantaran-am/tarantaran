@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/shared/lib/db";
 import { Prisma, type Category as CategoryEnum, type Marz, type OutreachStatus } from "@/generated/prisma/client";
 import { normalizePage, normalizeQuery, parseList } from "@/shared/lib/listing-params";
@@ -10,6 +11,7 @@ import { isCategory, type CategorySlug } from "@/shared/config/category";
 import { SOCIAL_NETWORKS, socialUrl } from "@/shared/config/social";
 import type { Locale, Vendor } from "@/shared/model/types";
 import { SHOWN_VENDOR, VERIFIED_VENDOR } from "@/shared/lib/vendor-status";
+import { VENDOR_COUNTS_TAG, VENDOR_PATHS_TAG, VENDOR_TOTAL_TAG, vendorTag } from "@/shared/lib/vendor-cache-tags";
 
 type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 const _marzMatchesSchema: Exact<MarzSlug, Marz> = true;
@@ -24,6 +26,11 @@ type Trilingual = {
   ru: string;
   en?: string | null;
 };
+
+// The queries behind cached pages keep their results in the Next.js data cache under a tag (see
+// vendor-cache-tags.ts), and admin edits expire the tags. That cache outlives a deploy, so the build is
+// part of the key: new code never reads results shaped by the old one.
+const CACHE_KEY = ["vendors", process.env.NEXT_PUBLIC_APP_VERSION ?? "dev"];
 
 function pick(v: Trilingual, locale: Locale): string {
   const value = locale === "hy" ? v.hy : locale === "en" ? v.en : v.ru;
@@ -108,19 +115,29 @@ function toVendor(row: VendorRow, locale: Locale): Vendor {
   };
 }
 
-export const getVendorCountByCategory = cache(async (): Promise<Partial<Record<CategorySlug, number>>> => {
-  const rows = await prisma.vendor.findMany({
-    where: SHOWN_VENDOR,
-    select: { category: true, extraCategories: true },
-  });
-  const counts: Partial<Record<CategorySlug, number>> = {};
-  for (const row of rows) {
-    for (const category of [row.category, ...row.extraCategories]) counts[category] = (counts[category] ?? 0) + 1;
-  }
-  return counts;
-});
+export const getVendorCountByCategory = cache(
+  unstable_cache(
+    async (): Promise<Partial<Record<CategorySlug, number>>> => {
+      const rows = await prisma.vendor.findMany({
+        where: SHOWN_VENDOR,
+        select: { category: true, extraCategories: true },
+      });
+      const counts: Partial<Record<CategorySlug, number>> = {};
+      for (const row of rows) {
+        for (const category of [row.category, ...row.extraCategories]) counts[category] = (counts[category] ?? 0) + 1;
+      }
+      return counts;
+    },
+    [...CACHE_KEY, "counts"],
+    { tags: [VENDOR_COUNTS_TAG] },
+  ),
+);
 
-export const getPublishedVendorCount = cache(async (): Promise<number> => prisma.vendor.count({ where: SHOWN_VENDOR }));
+export const getPublishedVendorCount = cache(
+  unstable_cache(async (): Promise<number> => prisma.vendor.count({ where: SHOWN_VENDOR }), [...CACHE_KEY, "total"], {
+    tags: [VENDOR_TOTAL_TAG],
+  }),
+);
 
 export type VendorFilters = {
   marz?: string;
@@ -198,11 +215,20 @@ export async function getVendorsByCategory(
 
 export const getVendor = cache(
   async (categorySlug: CategorySlug, slug: string, locale: Locale): Promise<Vendor | undefined> => {
-    const row = await prisma.vendor.findFirst({
-      where: { slug, category: categorySlug, ...SHOWN_VENDOR },
-      select: vendorSelect,
-    });
-    return row ? toVendor(row, locale) : undefined;
+    // The tag depends on the address, so the cached function is made per call. A missing vendor is
+    // cached as null: the cache stores JSON, which has no undefined.
+    const load = unstable_cache(
+      async (): Promise<Vendor | null> => {
+        const row = await prisma.vendor.findFirst({
+          where: { slug, category: categorySlug, ...SHOWN_VENDOR },
+          select: vendorSelect,
+        });
+        return row ? toVendor(row, locale) : null;
+      },
+      [...CACHE_KEY, "vendor", categorySlug, slug, locale],
+      { tags: [vendorTag(categorySlug, slug)] },
+    );
+    return (await load()) ?? undefined;
   },
 );
 
@@ -242,13 +268,17 @@ export async function getCatalogVendors(locale: Locale, filters: CatalogFilters 
   );
 }
 
-export async function getVendorPaths(): Promise<{ category: CategorySlug; slug: string }[]> {
-  const rows = await prisma.vendor.findMany({
-    where: SHOWN_VENDOR,
-    select: { slug: true, category: true },
-  });
-  return rows.map((r) => ({ category: r.category, slug: r.slug }));
-}
+export const getVendorPaths = unstable_cache(
+  async (): Promise<{ category: CategorySlug; slug: string }[]> => {
+    const rows = await prisma.vendor.findMany({
+      where: SHOWN_VENDOR,
+      select: { slug: true, category: true },
+    });
+    return rows.map((r) => ({ category: r.category, slug: r.slug }));
+  },
+  [...CACHE_KEY, "paths"],
+  { tags: [VENDOR_PATHS_TAG] },
+);
 
 // A couple's saved vendors, the latest first. Vendors taken down since are left out, not shown broken.
 export async function getFavoriteVendors(accountId: string, locale: Locale): Promise<Vendor[]> {
