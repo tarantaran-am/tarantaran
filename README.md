@@ -53,6 +53,24 @@ e2e/              Playwright tests
 
 Unit tests live next to the file they cover, as `*.test.tsx`.
 
+## Vendor data on public pages
+
+Public pages are static: they are built on deploy and rebuilt only when an admin edit changes what
+they show. Nothing rebuilds them on a timer.
+
+This works through cache tags. The vendor queries in `src/shared/lib/queries.ts` tag the data they
+read (`src/shared/lib/vendor-cache-tags.ts`), and Next.js records those tags on every page that calls
+them. An admin edit expires the tags it made stale (`src/features/admin/vendor-pages.ts`), and every
+page carrying them is rebuilt on its next visit.
+
+**Rule: a public page reads vendors only through `queries.ts`.** A page that queries `prisma.vendor`
+directly gets no tag, so admin edits never refresh it: it stays stale until the next deploy. If no
+existing query fits, add one to `queries.ts` and give it a tag. If it needs a new tag, add it to
+`vendor-cache-tags.ts` and to the rule in `vendor-pages.ts`.
+
+Admin pages, API routes and pages rendered on every request (catalog, category) are not cached, so
+the rule does not apply to them.
+
 ## Environment variables
 
 Copy `.env.example` to `.env.local`, then declare each variable in `src/env.ts`.
