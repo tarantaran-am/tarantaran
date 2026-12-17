@@ -218,13 +218,7 @@ export function PhotoManager({ vendorId, photos }: { vendorId: string; photos: A
                 >
                   {photo.isApproved ? <EyeOff /> : <Eye />}
                 </IconButton>
-                <IconButton
-                  label="Удалить"
-                  disabled={pending}
-                  onClick={() => {
-                    if (confirm("Удалить фото насовсем?")) run(() => deletePhoto(photo.id));
-                  }}
-                >
+                <IconButton label="Удалить" disabled={pending} onClick={() => run(() => deletePhoto(photo.id))}>
                   <Trash2 />
                 </IconButton>
               </div>
