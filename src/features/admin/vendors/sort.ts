@@ -5,7 +5,16 @@ import { instagramHandle } from "@/shared/config/social";
 // Sorting of the admin vendor table by a column header. It lives in the URL (?sort=&dir=) next to the
 // filters; with no sort the list keeps the query's own order (newest first).
 
-export const VENDOR_SORT_COLUMNS = ["name", "instagram", "category", "photos", "shown", "outreach", "owner"] as const;
+export const VENDOR_SORT_COLUMNS = [
+  "name",
+  "instagram",
+  "category",
+  "photos",
+  "shown",
+  "outreach",
+  "trial",
+  "owner",
+] as const;
 
 export type VendorSortColumn = (typeof VENDOR_SORT_COLUMNS)[number];
 export type SortDirection = "asc" | "desc";
@@ -21,6 +30,8 @@ export const FIRST_DIRECTION: Record<VendorSortColumn, SortDirection> = {
   shown: "asc",
   // Statuses in the order they go: not written to first.
   outreach: "asc",
+  // Soonest end of trial first.
+  trial: "asc",
   owner: "asc",
 };
 
@@ -42,6 +53,7 @@ type SortableVendor = {
   instagram: string | null;
   isPublished: boolean;
   outreachStatus: OutreachStatus;
+  trialUntil: Date | null;
   claimToken: string | null;
   application: { account: { email: string } } | null;
   _count: { photos: number };
@@ -84,6 +96,9 @@ export function sortVendors<T extends SortableVendor>(
         return [vendor.isPublished ? 0 : 1];
       case "outreach":
         return [OUTREACH_STATUSES.indexOf(vendor.outreachStatus)];
+      case "trial":
+        // Vendors without a trial date go last either way round.
+        return vendor.trialUntil ? [0, vendor.trialUntil.getTime()] : [sort.direction === "asc" ? 1 : -1, 0];
       case "owner":
         // Accounts by e-mail, then cards with only a handover link, then no owner at all.
         if (vendor.application) return [0, vendor.application.account.email];

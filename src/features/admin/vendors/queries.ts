@@ -66,6 +66,7 @@ export async function listVendors({ query, category, status, outreach }: VendorL
       extraCategories: true,
       isPublished: true,
       outreachStatus: true,
+      trialUntil: true,
       marzes: true,
       claimToken: true,
       application: { select: { account: { select: { email: true } } } },

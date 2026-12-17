@@ -111,6 +111,9 @@ model Vendor {
   /// catalog. A `declined` card is kept, without photos, so the same vendor is never added again by
   /// mistake; it is never shown, whatever isPublished says.
   outreachStatus     OutreachStatus     @default(not_contacted) @map("outreach_status")
+  /// The last day of the free trial of an agreed vendor: 90 days from the admin's first message to them.
+  /// Admin-only, set by hand in the vendor list.
+  trialUntil         DateTime?          @map("trial_until") @db.Date
   /// The vendor's personal link (/claim/<token>) while no account owns the card: whoever signs in by it
   /// becomes the owner, and it is cleared. A card's owner is the account whose application points at it.
   claimToken         String?            @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)")) @map("claim_token")

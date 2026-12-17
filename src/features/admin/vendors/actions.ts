@@ -199,3 +199,13 @@ export async function setVendorPublished(vendorId: string, published: boolean): 
   revalidatePath("/admin", "layout");
   refreshVendorPages(before, await readVendorPagesState(vendorId));
 }
+
+// The "Trial до" date in the vendor list: "YYYY-MM-DD", or "" to clear it. Admin-only, so no public page changes.
+export async function setVendorTrialUntil(vendorId: string, date: string): Promise<void> {
+  await requireAdmin();
+  if (date !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  const trialUntil = date ? new Date(`${date}T00:00:00Z`) : null;
+  if (trialUntil && Number.isNaN(trialUntil.getTime())) return;
+  await prisma.vendor.updateMany({ where: { id: vendorId }, data: { trialUntil } });
+  revalidatePath("/admin", "layout");
+}

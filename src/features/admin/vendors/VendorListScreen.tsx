@@ -10,6 +10,7 @@ import { AdminFilterControl, AdminFilterForm } from "@/features/admin/AdminFilte
 import { ClaimLink } from "./ClaimLink";
 import { VendorTickBox } from "./VendorTickBox";
 import { OutreachSelect } from "./OutreachSelect";
+import { TrialUntilInput } from "./TrialUntilInput";
 import {
   getVendorOptions,
   listVendors,
@@ -113,6 +114,7 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                     }}
                   />
                 </FilterCell>
+                <FilterCell />
                 <FilterCell>
                   {(filtered || sort) && (
                     <Link href="/admin/vendors" className={buttonVariants({ variant: "ghost" })}>
@@ -128,13 +130,14 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                 <SortHeader column="photos" label="Фото" filters={filters} sort={sort} alignRight />
                 <SortHeader column="shown" label="На сайте" filters={filters} sort={sort} />
                 <SortHeader column="outreach" label="Статус" filters={filters} sort={sort} />
+                <SortHeader column="trial" label="Trial до" filters={filters} sort={sort} />
                 <SortHeader column="owner" label="Владелец" filters={filters} sort={sort} />
               </tr>
             </thead>
             <tbody>
               {vendors.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-sm text-muted-foreground">
+                  <td colSpan={8} className="py-16 text-center text-sm text-muted-foreground">
                     Никого не нашлось.
                   </td>
                 </tr>
@@ -171,6 +174,16 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                   </td>
                   <td className="px-5 py-3">
                     <OutreachSelect vendorId={vendor.id} name={vendor.nameRu} status={vendor.outreachStatus} compact />
+                  </td>
+                  <td className="px-5 py-3">
+                    {/* Only agreed vendors have a trial; a date left from before is still shown, to be cleared. */}
+                    {(vendor.outreachStatus === "agreed" || vendor.trialUntil) && (
+                      <TrialUntilInput
+                        vendorId={vendor.id}
+                        name={vendor.nameRu}
+                        value={vendor.trialUntil?.toISOString().slice(0, 10) ?? ""}
+                      />
+                    )}
                   </td>
                   <td className="px-5 py-3">
                     {vendor.application ? (
