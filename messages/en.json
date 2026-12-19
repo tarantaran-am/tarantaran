@@ -813,6 +813,7 @@
     },
     "past": "Thank you for being with us!",
     "madeWith": "Invitation made on tarantaran.am",
+    "makeYours": "Make your own invitation — free",
     "unavailable": {
       "title": "Invitation unavailable",
       "text": "It may have been unpublished, or the link is wrong."
@@ -820,16 +821,21 @@
   },
   "Invitations": {
     "metaTitle": "Invitations",
-    "newMetaTitle": "Online Wedding Invitation",
-    "newMetaDescription": "Make an online wedding invitation for free: names, date, venue and guest replies on one page. Share it with a link.",
-    "newTitle": "New invitation",
+    "newMetaTitle": "Free online wedding invitation (e-invite) in Armenia",
+    "newMetaDescription": "Make an online wedding invitation in 5 minutes: 8 templates, guest RSVPs, a map and a countdown. In Armenian, Russian or English. Free, shared by link on WhatsApp.",
+    "newTitle": "Online wedding invitation",
     "editTitle": "Invitation",
     "design": "Design",
     "template": "Template",
     "templates": {
       "classic": "Classic",
       "minimal": "Minimal",
-      "photo": "Full-screen photo"
+      "photo": "Full-screen photo",
+      "garden": "Garden",
+      "evening": "Evening",
+      "pomegranate": "Pomegranate",
+      "blush": "Blush",
+      "apricot": "Apricot"
     },
     "language": "Invitation language",
     "couple": "Your names",
@@ -1262,5 +1268,114 @@
     "officesText": "{count} civil registry offices across every marz, plus the Wedding Palace in Yerevan.",
     "cta": "Open the map",
     "onMap": "{count} on the map"
+  },
+  "InvitationsLanding": {
+    "subtitle": "Free: 8 templates, guest replies, a map and a countdown — in Armenian, Russian or English. Fill in the fields and the invitation builds itself on the right.",
+    "templatesTitle": "Invitation templates",
+    "templatesText": "Every template is free and shows the same things: names, date, venue, the day's schedule and an RSVP form. They differ in their first screen and colours.",
+    "view": "See an example",
+    "howTitle": "How it works",
+    "steps": {
+      "fill": {
+        "title": "Fill in the details",
+        "text": "Names, date, venue, schedule and dress code. The invitation takes shape as you type, in the preview on the right."
+      },
+      "publish": {
+        "title": "Publish",
+        "text": "Sign in and your invitation gets its own link, like tarantaran.am/i/anna-david."
+      },
+      "send": {
+        "title": "Send it to guests",
+        "text": "Share the link on WhatsApp, Telegram or Viber — the chat shows a card with your names and date."
+      }
+    },
+    "featuresTitle": "What the invitation does",
+    "features": {
+      "rsvp": {
+        "title": "Guest replies",
+        "text": "Guests answer right on the page: coming or not, and how many. Replies gather in your account and download as a spreadsheet."
+      },
+      "map": {
+        "title": "Map and directions",
+        "text": "A “Get directions” button opens Google or Yandex Maps with a route to the venue or church."
+      },
+      "countdown": {
+        "title": "Wedding countdown",
+        "text": "Days, hours and minutes to the celebration, and “Thank you for being with us” afterwards."
+      },
+      "languages": {
+        "title": "Three languages",
+        "text": "Armenian, Russian or English — for family in Armenia and guests from abroad."
+      },
+      "offline": {
+        "title": "Works offline",
+        "text": "The invitation is saved on the guest's phone and opens even where there is no signal."
+      },
+      "edit": {
+        "title": "Edit any time",
+        "text": "Changed the time or venue? The changes show up at the same link — no need to resend."
+      }
+    },
+    "faqTitle": "Questions about invitations",
+    "faq": {
+      "free": {
+        "q": "Is it really free?",
+        "a": "Yes. All templates, guest replies, the map and the countdown are free, with no limit on guests."
+      },
+      "languages": {
+        "q": "Can the invitation be in Armenian?",
+        "a": "Yes. The invitation's language is chosen separately from the site's: Armenian, Russian or English."
+      },
+      "send": {
+        "q": "How do I send it to guests?",
+        "a": "After publishing, copy the link or tap the WhatsApp or Telegram button. Guests don't install anything — it opens in the browser."
+      },
+      "replies": {
+        "q": "Where do I see guest replies?",
+        "a": "In your account, on the “Guest replies” page: who is coming, how many, and their wishes. The list downloads as CSV for Excel."
+      },
+      "photo": {
+        "q": "Can we add our photo?",
+        "a": "Yes, one photo of the couple. JPG, PNG, WebP and iPhone photos (HEIC) all work."
+      },
+      "privacy": {
+        "q": "Who can see the invitation?",
+        "a": "Only people with the link. Invitations are kept out of Google and Yandex search."
+      },
+      "text": {
+        "q": "What should the invitation say?",
+        "a": "A short message, the date, the venue and the schedule. Ready-made wording in three languages is in our article on wedding invitation text."
+      }
+    },
+    "articleLink": "Not sure what to write? <link>Wedding invitation wording examples</link>",
+    "demo": {
+      "metaTitle": "“{name}” wedding invitation template",
+      "metaDescription": "An online wedding invitation in the “{name}” style: {description} Free, with guest RSVPs and a map.",
+      "eyebrow": "Invitation template",
+      "use": "Create an invitation with this template",
+      "note": "This is an example with made-up names. In the builder you add your own details and photo — for free.",
+      "others": "Other templates",
+      "all": "All templates",
+      "title": "“{name}”"
+    },
+    "descriptions": {
+      "classic": "cream paper, a photo in an arch and burgundy accents.",
+      "minimal": "white, airy, with a large date in numbers.",
+      "photo": "your photo over the whole first screen, the details on warm paper below.",
+      "garden": "sage paper, an arch of thin lines and laurel sprigs.",
+      "evening": "night blue and gold, a double frame like an engraved card.",
+      "pomegranate": "a pomegranate-red first screen with an Armenian rosette, as on khachkars.",
+      "blush": "powder pink, italic names and a large soft ampersand.",
+      "apricot": "apricot and terracotta, laid out like a magazine: large names and the date in a row."
+    },
+    "sample": {
+      "venueName": "Ararat Hall restaurant",
+      "venueAddress": "1 Abovyan St, Yerevan",
+      "message": "Dear friends, we would be so happy to share the most important day of our lives with you.",
+      "dressCode": "Pastel colours, no white",
+      "ceremony": "Church ceremony",
+      "banquet": "Reception",
+      "cake": "Wedding cake"
+    }
   }
 }

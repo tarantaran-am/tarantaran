@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 import { getPublishedInvitation, invitationMessages } from "@/features/invitations/queries";
+import { THEMES } from "@/features/invitations/themes";
 import { invitationTranslator } from "@/features/invitations/translator";
 import { formatWeddingDate, viewFromInvitation } from "@/features/invitations/view";
 import { loadGoogleFont } from "@/shared/lib/og-font";
@@ -29,6 +30,8 @@ export default async function InvitationImage({ params }: { params: Promise<{ sl
     /\p{Script=Armenian}/u.test(text) ? loadGoogleFont("Noto Serif Armenian", 400, text) : null,
   ]);
   const onPhoto = Boolean(view.photoUrl);
+  // Without a photo, the card takes the template's colours.
+  const colors = THEMES[view.template].colors;
 
   return new ImageResponse(
     <div
@@ -37,8 +40,8 @@ export default async function InvitationImage({ params }: { params: Promise<{ sl
         position: "relative",
         width: "100%",
         height: "100%",
-        backgroundColor: onPhoto ? "#221d1b" : "#faf6f0",
-        color: onPhoto ? "#ffffff" : "#2e2724",
+        backgroundColor: onPhoto ? "#221d1b" : colors.page,
+        color: onPhoto ? "#ffffff" : colors.text,
         fontFamily: "Latin, Armenian",
       }}
     >
@@ -77,7 +80,7 @@ export default async function InvitationImage({ params }: { params: Promise<{ sl
       >
         <div style={{ fontSize: 26, letterSpacing: "0.2em", textTransform: "uppercase", opacity: 0.75 }}>{invite}</div>
         <div style={{ marginTop: 28, fontSize: 88, lineHeight: 1.05 }}>{names}</div>
-        <div style={{ marginTop: 28, fontSize: 38, color: onPhoto ? "#ffffff" : "#8e3b55" }}>{date}</div>
+        <div style={{ marginTop: 28, fontSize: 38, color: onPhoto ? "#ffffff" : colors.accent }}>{date}</div>
       </div>
     </div>,
     {

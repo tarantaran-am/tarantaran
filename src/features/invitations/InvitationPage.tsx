@@ -5,9 +5,10 @@ import { cn } from "cn";
 import { Countdown } from "./Countdown";
 import { THEMES, type InvitationTheme } from "./themes";
 import { invitationTranslator, type InvitationMessages, type InvitationTranslator } from "./translator";
+import { WEDDING_TIME_ZONE } from "./content";
 import { formatWeddingDate, type InvitationView } from "./view";
 
-// One invitation page for all three templates: the public page renders it, and so does the builder's
+// One invitation page for every template: the public page renders it, and so does the builder's
 // live preview. `rsvp` and `footer` are slots, because the public page answers for real and the
 // preview only shows what guests will see. `screenHeight` is the height of one screen: the viewport
 // on the public page, the phone frame in the builder.
@@ -36,9 +37,7 @@ export function InvitationPage({
       className={cn("@container min-h-full", theme.page)}
       style={{ "--screen": screenHeight } as CSSProperties}
     >
-      {view.template === "classic" && <ClassicHero view={view} theme={theme} t={t} date={when.date} />}
-      {view.template === "minimal" && <MinimalHero view={view} theme={theme} t={t} />}
-      {view.template === "photo" && <PhotoHero view={view} t={t} date={when.date} />}
+      <Hero view={view} theme={theme} t={t} date={when.date} />
 
       <div className="mx-auto flex max-w-md flex-col gap-16 px-6 py-16">
         {view.message && (
@@ -104,8 +103,39 @@ export function InvitationPage({
         {!isPast && rsvp}
       </div>
 
-      <footer className={cn("border-t px-6 py-8 text-center text-xs", theme.line, theme.muted)}>{footer}</footer>
+      <footer className={cn("flex flex-col items-center gap-5 border-t px-6 py-10 text-center", theme.line)}>
+        {footer && <div className={cn("text-xs", theme.muted)}>{footer}</div>}
+        <MadeWith language={view.language} theme={theme} t={t} />
+      </footer>
     </article>
+  );
+}
+
+// Every invitation is seen by a whole wedding's guests, many of them planning their own: the brand
+// and a way to make one close every page, the builder's preview included, so the couple sees it too.
+function MadeWith({
+  language,
+  theme,
+  t,
+}: {
+  language: InvitationView["language"];
+  theme: InvitationTheme;
+  t: InvitationTranslator;
+}) {
+  const href = `/${language}/invitations/new?utm_source=invitation&utm_medium=referral&utm_campaign=made_with`;
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <p className={cn("text-xs", theme.muted)}>{t("madeWith")}</p>
+      <a
+        href={href}
+        className={cn(
+          "inline-flex h-10 items-center rounded-full border px-5 text-[13px] font-medium transition-opacity hover:opacity-70",
+          theme.line,
+        )}
+      >
+        {t("makeYours")}
+      </a>
+    </div>
   );
 }
 
@@ -136,17 +166,31 @@ function Photo({ url, className, sizes }: { url: string; className: string; size
   );
 }
 
-function ClassicHero({
-  view,
-  theme,
-  t,
-  date,
-}: {
-  view: InvitationView;
-  theme: InvitationTheme;
-  t: InvitationTranslator;
-  date: string;
-}) {
+type HeroProps = { view: InvitationView; theme: InvitationTheme; t: InvitationTranslator; date: string };
+
+// The first screen is what tells the templates apart; everything below it is shared.
+function Hero(props: HeroProps) {
+  switch (props.view.template) {
+    case "classic":
+      return <ClassicHero {...props} />;
+    case "minimal":
+      return <MinimalHero {...props} />;
+    case "photo":
+      return <PhotoHero {...props} />;
+    case "garden":
+      return <GardenHero {...props} />;
+    case "evening":
+      return <EveningHero {...props} />;
+    case "pomegranate":
+      return <PomegranateHero {...props} />;
+    case "blush":
+      return <BlushHero {...props} />;
+    case "apricot":
+      return <ApricotHero {...props} />;
+  }
+}
+
+function ClassicHero({ view, theme, t, date }: HeroProps) {
   return (
     <header className="flex min-h-[var(--screen)] flex-col items-center justify-center px-6 py-16 text-center">
       <p className={cn("text-[11px] tracking-[0.3em] uppercase", theme.muted)}>{t("invite")}</p>
@@ -159,7 +203,7 @@ function ClassicHero({
   );
 }
 
-function MinimalHero({ view, theme, t }: { view: InvitationView; theme: InvitationTheme; t: InvitationTranslator }) {
+function MinimalHero({ view, theme, t }: HeroProps) {
   // The date as numbers is the centrepiece: 12 · 06 · 2027.
   const [year, month, day] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Yerevan" })
     .format(new Date(view.startsAt))
@@ -185,7 +229,7 @@ function MinimalHero({ view, theme, t }: { view: InvitationView; theme: Invitati
   );
 }
 
-function PhotoHero({ view, t, date }: { view: InvitationView; t: InvitationTranslator; date: string }) {
+function PhotoHero({ view, t, date }: HeroProps) {
   return (
     <header className="relative flex min-h-[var(--screen)] flex-col justify-end overflow-hidden bg-[#2b2320] text-white">
       {view.photoUrl && (
@@ -206,5 +250,188 @@ function PhotoHero({ view, t, date }: { view: InvitationView; t: InvitationTrans
         <p className="mt-6 font-serif text-lg opacity-90">{date}</p>
       </div>
     </header>
+  );
+}
+
+// An arch of two thin lines, a sprig of leaves above the names and below the date.
+function GardenHero({ view, theme, t, date }: HeroProps) {
+  return (
+    <header className="flex min-h-[var(--screen)] flex-col items-center justify-center px-6 py-16 text-center">
+      <div
+        className={cn(
+          "relative flex w-full max-w-[21rem] flex-col items-center rounded-t-full border px-7 pt-24 pb-12",
+          theme.line,
+        )}
+      >
+        <div
+          aria-hidden="true"
+          className={cn("pointer-events-none absolute inset-2 rounded-t-full border", theme.line)}
+        />
+        <Sprig className={cn("w-28", theme.accent)} />
+        <p className={cn("mt-6 text-[11px] tracking-[0.3em] uppercase", theme.muted)}>{t("invite")}</p>
+        {view.photoUrl && <Photo url={view.photoUrl} sizes="176px" className="mt-8 aspect-square w-44 rounded-full" />}
+        <Names view={view} t={t} className="mt-8 font-serif text-[2.6rem] leading-[1.05] text-balance" />
+        <p className={cn("mt-8 font-serif text-lg", theme.accent)}>{date}</p>
+        <Sprig className={cn("mt-8 w-20 rotate-180", theme.accent)} />
+      </div>
+    </header>
+  );
+}
+
+// Night blue, a double gold frame like an engraved card.
+function EveningHero({ view, theme, t, date }: HeroProps) {
+  return (
+    <header className="relative flex min-h-[var(--screen)] flex-col items-center justify-center px-12 py-20 text-center">
+      <div
+        aria-hidden="true"
+        className={cn("pointer-events-none absolute inset-4 border border-current opacity-50", theme.accent)}
+      />
+      <div
+        aria-hidden="true"
+        className={cn("pointer-events-none absolute inset-6 border border-current opacity-25", theme.accent)}
+      />
+      <p className={cn("text-[11px] tracking-[0.3em] uppercase", theme.accent)}>{t("invite")}</p>
+      {view.photoUrl && (
+        <Photo
+          url={view.photoUrl}
+          sizes="176px"
+          className="mt-10 aspect-square w-44 rounded-full ring-1 ring-[#c9a96e]/60 ring-offset-[6px] ring-offset-[#151a2c]"
+        />
+      )}
+      <Names view={view} t={t} className="mt-10 font-serif text-[2.8rem] leading-[1.05] text-balance" />
+      <div className={cn("mt-8 flex items-center gap-3", theme.accent)}>
+        <span aria-hidden="true" className="h-px w-8 bg-current opacity-60" />
+        <p className="font-serif text-lg">{date}</p>
+        <span aria-hidden="true" className="h-px w-8 bg-current opacity-60" />
+      </div>
+    </header>
+  );
+}
+
+// A pomegranate-red first screen with an Armenian rosette, cream text and a framed photo.
+function PomegranateHero({ view, t, date }: HeroProps) {
+  return (
+    <header className="relative flex min-h-[var(--screen)] flex-col items-center justify-center overflow-hidden bg-[#6e1a26] px-6 py-16 text-center text-[#fbf0e4]">
+      <Rosette className="pointer-events-none absolute -top-20 -right-20 w-72 text-[#e8c79c] opacity-10" />
+      <Rosette className="pointer-events-none absolute -bottom-24 -left-24 w-72 text-[#e8c79c] opacity-10" />
+      <Rosette className="relative w-14 text-[#e8c79c]" />
+      <p className="relative mt-8 text-[11px] tracking-[0.3em] uppercase opacity-80">{t("invite")}</p>
+      {view.photoUrl && (
+        <Photo
+          url={view.photoUrl}
+          sizes="208px"
+          className="mt-10 aspect-[4/5] w-52 rounded-[1.5rem] border-[6px] border-[#fbf0e4]/90 shadow-lg"
+        />
+      )}
+      <Names view={view} t={t} className="relative mt-10 font-serif text-[3rem] leading-[1.05] text-balance" />
+      <p className="relative mt-6 font-serif text-lg text-[#e8c79c]">{date}</p>
+    </header>
+  );
+}
+
+// Powder pink, italic names over a large soft ampersand, an oval photo.
+function BlushHero({ view, theme, t, date }: HeroProps) {
+  return (
+    <header className="relative flex min-h-[var(--screen)] flex-col items-center justify-center overflow-hidden px-6 py-16 text-center">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-serif text-[22rem] leading-none italic opacity-[0.09]",
+          theme.accent,
+        )}
+      >
+        &amp;
+      </span>
+      <p className={cn("relative text-[11px] tracking-[0.3em] uppercase", theme.muted)}>{t("invite")}</p>
+      {view.photoUrl && (
+        <Photo url={view.photoUrl} sizes="192px" className="mt-10 aspect-[3/4] w-48 rounded-[50%] shadow-sm" />
+      )}
+      <Names view={view} t={t} className="relative mt-10 font-serif text-[3.2rem] leading-[1.02] text-balance italic" />
+      <p className={cn("relative mt-8 font-serif text-lg", theme.accent)}>{date}</p>
+    </header>
+  );
+}
+
+// A magazine page: large names on the left, a wide photo, the date split into a row of three.
+function ApricotHero({ view, theme, t }: HeroProps) {
+  const value = new Date(view.startsAt);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(view.language, { timeZone: WEDDING_TIME_ZONE, ...options }).format(value);
+  return (
+    <header className="flex min-h-[var(--screen)] flex-col justify-center px-6 py-14">
+      <div className="mx-auto w-full max-w-md">
+        <p className={cn("text-[11px] font-semibold tracking-[0.3em] uppercase", theme.accent)}>{t("invite")}</p>
+        <h1 className="mt-8 font-serif text-[clamp(2.6rem,15cqw,4.2rem)] leading-[0.98] break-words">
+          <span className="block">{view.partnerOne}</span>
+          <span className={cn("block italic", theme.accent)}>&amp;</span>
+          <span className="block">{view.partnerTwo}</span>
+        </h1>
+        {view.photoUrl && (
+          <Photo url={view.photoUrl} sizes="448px" className="mt-10 aspect-[4/3] w-full rounded-[2rem]" />
+        )}
+        <div
+          className={cn("mt-10 grid grid-cols-3 divide-x border-y py-5 text-center", theme.line, "divide-current/15")}
+        >
+          <p className="font-serif text-[2rem] leading-none tabular-nums">{part({ day: "numeric" })}</p>
+          <p className="self-center text-sm capitalize">{part({ month: "long" })}</p>
+          <p className="self-center text-sm tabular-nums">{part({ year: "numeric" })}</p>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// A laurel sprig: a gentle stem with leaves along both sides.
+function Sprig({ className }: { className?: string }) {
+  const leaves = [0, 1, 2, 3];
+  return (
+    <svg viewBox="0 0 120 36" fill="none" aria-hidden="true" className={className}>
+      <path d="M8 18 H112" stroke="currentColor" strokeWidth="1" />
+      {leaves.flatMap((i) =>
+        [-1, 1].map((side) => {
+          const x = 60 + side * (14 + i * 12);
+          return (
+            <g key={`${i}${side}`} transform={`translate(${x} 18) rotate(${side * -30})`}>
+              <ellipse cx={side * 5} cy={-6} rx="6" ry="2.4" fill="currentColor" opacity="0.85" />
+              <ellipse cx={side * 5} cy={6} rx="6" ry="2.4" fill="currentColor" opacity="0.55" />
+            </g>
+          );
+        }),
+      )}
+      <circle cx="60" cy="18" r="2.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+// A twelve-petal rosette in a ring, as carved on Armenian khachkars.
+function Rosette({ className }: { className?: string }) {
+  const petals = Array.from({ length: 12 }, (_, index) => index * 30);
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="50" cy="50" r="47" />
+      <circle cx="50" cy="50" r="42" strokeWidth="0.8" />
+      {petals.map((angle) => (
+        <path key={angle} d="M50 50 Q57.5 30 50 10 Q42.5 30 50 50 Z" transform={`rotate(${angle} 50 50)`} />
+      ))}
+      {petals.map((angle) => (
+        <circle
+          key={angle}
+          cx="50"
+          cy="6.5"
+          r="1.4"
+          fill="currentColor"
+          stroke="none"
+          transform={`rotate(${angle + 15} 50 50)`}
+        />
+      ))}
+      <circle cx="50" cy="50" r="6" fill="currentColor" stroke="none" />
+    </svg>
   );
 }

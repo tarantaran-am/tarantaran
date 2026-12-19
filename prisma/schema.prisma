@@ -55,6 +55,11 @@ enum InvitationTemplate {
   classic
   minimal
   photo
+  garden
+  evening
+  pomegranate
+  blush
+  apricot
 }
 
 enum VendorApplicationStatus {

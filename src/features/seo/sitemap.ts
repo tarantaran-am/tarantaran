@@ -4,6 +4,7 @@ import { routing } from "@/i18n/routing";
 import { getBlogPosts } from "@/features/blog/posts";
 import { getVendorPaths } from "@/shared/lib/queries";
 import { CATEGORIES } from "@/shared/config/category";
+import { INVITATION_TEMPLATES } from "@/features/invitations/content";
 import { SITE_URL } from "@/shared/config/seo";
 import type { Locale } from "@/shared/model/types";
 
@@ -38,7 +39,15 @@ function entries(path: string, extra: Partial<Entry>): Entry[] {
 export async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const vendorPaths = await getVendorPaths();
   return [
-    ...STATIC_PATHS.flatMap((path) => entries(path, { changeFrequency: "monthly", priority: path === "/" ? 1 : 0.5 })),
+    ...STATIC_PATHS.flatMap((path) =>
+      entries(path, {
+        changeFrequency: "monthly",
+        priority: path === "/" ? 1 : path === "/invitations/new" ? 0.8 : 0.5,
+      }),
+    ),
+    ...INVITATION_TEMPLATES.flatMap((template) =>
+      entries(`/invitations/templates/${template}`, { changeFrequency: "monthly", priority: 0.6 }),
+    ),
     ...CATEGORIES.flatMap((slug) => entries(`/catalog/${slug}`, { changeFrequency: "daily", priority: 0.9 })),
     ...vendorPaths.flatMap(({ category, slug }) =>
       entries(`/catalog/${category}/${slug}`, { changeFrequency: "weekly", priority: 0.7 }),

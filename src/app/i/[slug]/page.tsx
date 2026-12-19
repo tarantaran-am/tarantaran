@@ -42,7 +42,6 @@ export default async function InvitationRoute({ params }: PageProps<"/i/[slug]">
 
   const view = viewFromInvitation(invitation);
   const messages = await invitationMessages(view.language);
-  const t = invitationTranslator(view.language, messages);
   const tOffline = await getTranslations({ locale: view.language, namespace: "Offline" });
   const isPast = isAfterWedding(invitation);
   const theme = THEMES[view.template];
@@ -62,20 +61,15 @@ export default async function InvitationRoute({ params }: PageProps<"/i/[slug]">
         />
       }
       footer={
-        <>
-          <OfflineCard
-            buttonClassName={theme.button}
-            labels={{
-              saving: tOffline("invitationSaving"),
-              saved: tOffline("invitationSaved"),
-              addToHomeScreen: tOffline("addToHomeScreen"),
-              iosHint: tOffline("iosInstallHint"),
-            }}
-          />
-          <a href={SITE_URL} className="underline-offset-4 hover:underline">
-            {t("madeWith")}
-          </a>
-        </>
+        <OfflineCard
+          buttonClassName={theme.button}
+          labels={{
+            saving: tOffline("invitationSaving"),
+            saved: tOffline("invitationSaved"),
+            addToHomeScreen: tOffline("addToHomeScreen"),
+            iosHint: tOffline("iosInstallHint"),
+          }}
+        />
       }
     />
   );

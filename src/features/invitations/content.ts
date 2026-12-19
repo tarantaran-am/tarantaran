@@ -3,7 +3,16 @@ import { isEventDateInRange } from "@/features/vendor/lead-limits";
 
 // What a couple fills in, shared by the builder in the browser and the actions that save it.
 
-export const INVITATION_TEMPLATES = ["classic", "minimal", "photo"] as const;
+export const INVITATION_TEMPLATES = [
+  "classic",
+  "minimal",
+  "photo",
+  "garden",
+  "evening",
+  "pomegranate",
+  "blush",
+  "apricot",
+] as const;
 export const INVITATION_LANGUAGES = ["hy", "ru", "en"] as const;
 export type InvitationTemplateName = (typeof INVITATION_TEMPLATES)[number];
 export type InvitationLanguage = (typeof INVITATION_LANGUAGES)[number];

@@ -37,6 +37,7 @@ import {
   sameDraft,
   type InvitationDraft,
   type InvitationField,
+  type InvitationTemplateName,
 } from "./content";
 import { AfterPublish } from "./AfterPublish";
 import { InvitationPage } from "./InvitationPage";
@@ -70,6 +71,8 @@ type Props = {
   photoUrl?: string;
   signedIn: boolean;
   messagesByLanguage: Record<(typeof INVITATION_LANGUAGES)[number], InvitationMessages>;
+  /** Picked on a template page: it wins over the template of a draft kept in the browser. */
+  requestedTemplate?: InvitationTemplateName;
 };
 
 const subscribeNothing = () => () => {};
@@ -88,7 +91,10 @@ export function InvitationBuilder(props: Props) {
   );
   if (!mounted) return <div className="min-h-[80svh]" />;
   if (props.saved) return <Builder {...props} localEdit={readLocalEdit(props.saved.id)} />;
-  return <Builder {...props} initial={readLocalDraft() ?? props.initial} />;
+  const localDraft = readLocalDraft();
+  const initial =
+    localDraft && props.requestedTemplate ? { ...localDraft, template: props.requestedTemplate } : localDraft;
+  return <Builder {...props} initial={initial ?? props.initial} />;
 }
 
 // The couple's edits and the invitation as saved elsewhere since they started: they pick one. From the
@@ -319,7 +325,7 @@ function Builder({
 
         <Group title={t("design")}>
           <Field label={t("template")}>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {INVITATION_TEMPLATES.map((template) => (
                 <button
                   key={template}
@@ -327,12 +333,13 @@ function Builder({
                   onClick={() => set("template", template)}
                   aria-pressed={draft.template === template}
                   className={cn(
-                    "rounded-2xl border px-3 py-3 text-[13px] transition-colors",
+                    "flex items-center gap-2.5 rounded-2xl border px-3 py-3 text-left text-[13px] leading-tight transition-colors",
                     draft.template === template
                       ? "border-foreground bg-muted/60 font-medium text-foreground"
                       : "border-border text-muted-foreground hover:border-foreground/30",
                   )}
                 >
+                  <TemplateSwatch template={template} />
                   {t(`templates.${template}`)}
                 </button>
               ))}
@@ -637,6 +644,20 @@ function Builder({
         </div>
       </div>
     </div>
+  );
+}
+
+// The template's paper with a dot of its accent, so the picker shows colours before the preview does.
+function TemplateSwatch({ template }: { template: InvitationTemplateName }) {
+  const { page, accent } = THEMES[template].cover ?? THEMES[template].colors;
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-6 shrink-0 items-center justify-center rounded-full ring-1 ring-foreground/15"
+      style={{ backgroundColor: page }}
+    >
+      <span className="size-2.5 rounded-full" style={{ backgroundColor: accent }} />
+    </span>
   );
 }
 
