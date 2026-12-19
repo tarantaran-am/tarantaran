@@ -10,6 +10,7 @@ import { routing } from "@/i18n/routing";
 import { fontVariables } from "@/app/fonts";
 import { isProductionDeployment } from "@/shared/config/deployment";
 import { SITE_URL, localizedOpenGraph } from "@/shared/config/seo";
+import { BRAND } from "@/shared/config/site";
 import { Header } from "@/shared/components/Header";
 import { Footer } from "@/shared/components/Footer";
 import { OfflineSupport } from "@/shared/components/OfflineSupport";
@@ -26,13 +27,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const locale = await localeParam();
   if (!hasLocale(routing.locales, locale)) return {};
 
-  const [t, tBrand] = await Promise.all([getTranslations("Metadata"), getTranslations("Brand")]);
+  const t = await getTranslations("Metadata");
 
   return {
     metadataBase: new URL(SITE_URL),
     title: {
       default: t("title"),
-      template: `%s — ${tBrand("name")}`,
+      template: `%s — ${BRAND}`,
     },
     description: t("description"),
     openGraph: await localizedOpenGraph(),

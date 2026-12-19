@@ -17,25 +17,31 @@ export const VENDOR_PAGES_SELECT = {
 export type VendorPagesState = Prisma.VendorGetPayload<{ select: typeof VENDOR_PAGES_SELECT }>;
 
 // What the per-category counts include for a vendor: nothing unless it is shown, else each of its categories.
-function countedCategories(vendor: VendorPagesState | null): string {
-  if (!vendor || !isShownVendor(vendor)) return "";
+function countedCategories(vendor: VendorPagesState | null, hideUnconfirmed: boolean): string {
+  if (!vendor || !isShownVendor(vendor, hideUnconfirmed)) return "";
   return [vendor.category, ...vendor.extraCategories].sort().join(",");
 }
 
 // The vendor's address among the shown ones, or nothing when it is not shown.
-function listedAddress(vendor: VendorPagesState | null): string {
-  return vendor && isShownVendor(vendor) ? `${vendor.category}/${vendor.slug}` : "";
+function listedAddress(vendor: VendorPagesState | null, hideUnconfirmed: boolean): string {
+  return vendor && isShownVendor(vendor, hideUnconfirmed) ? `${vendor.category}/${vendor.slug}` : "";
 }
 
-// `before` is null for a new vendor, `after` for a deleted one.
-export function vendorTagsToRefresh(before: VendorPagesState | null, after: VendorPagesState | null): string[] {
+// `before` is null for a new vendor, `after` for a deleted one. `hideUnconfirmed` is the site setting.
+export function vendorTagsToRefresh(
+  before: VendorPagesState | null,
+  after: VendorPagesState | null,
+  hideUnconfirmed: boolean,
+): string[] {
+  const counted = (vendor: VendorPagesState | null) => countedCategories(vendor, hideUnconfirmed);
+  const listed = (vendor: VendorPagesState | null) => listedAddress(vendor, hideUnconfirmed);
   const tags = new Set<string>();
   // Both addresses when the category or slug changed: the old one must turn into a 404.
   for (const vendor of [before, after]) {
     if (vendor) tags.add(vendorTag(vendor.category, vendor.slug));
   }
-  if (countedCategories(before) !== countedCategories(after)) tags.add(VENDOR_COUNTS_TAG);
-  if (Boolean(listedAddress(before)) !== Boolean(listedAddress(after))) tags.add(VENDOR_TOTAL_TAG);
-  if (listedAddress(before) !== listedAddress(after)) tags.add(VENDOR_PATHS_TAG);
+  if (counted(before) !== counted(after)) tags.add(VENDOR_COUNTS_TAG);
+  if (Boolean(listed(before)) !== Boolean(listed(after))) tags.add(VENDOR_TOTAL_TAG);
+  if (listed(before) !== listed(after)) tags.add(VENDOR_PATHS_TAG);
   return [...tags];
 }

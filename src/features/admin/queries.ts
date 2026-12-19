@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/shared/lib/db";
-import { SHOWN_VENDOR } from "@/shared/lib/vendor-status";
+import { getShownVendorWhere } from "@/shared/lib/site-settings";
 import { requireAdmin } from "@/features/admin/auth/dal";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -16,7 +16,7 @@ export async function getDashboardStats(now = new Date()): Promise<DashboardStat
   const since = (days: number) => ({ gte: new Date(now.getTime() - days * DAY_MS) });
 
   const [published, total, leadsWeek, leadsMonth, revealsWeek, revealsMonth] = await Promise.all([
-    prisma.vendor.count({ where: SHOWN_VENDOR }),
+    prisma.vendor.count({ where: await getShownVendorWhere() }),
     prisma.vendor.count(),
     prisma.vendorLead.count({ where: { createdAt: since(7) } }),
     prisma.vendorLead.count({ where: { createdAt: since(30) } }),

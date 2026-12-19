@@ -73,7 +73,7 @@ export async function approveApplication(
   await removeObjects(paths).catch((error) => Sentry.captureException(error));
 
   refreshPages(id);
-  refreshVendorPages(before, await readVendorPagesState(result.vendorId));
+  await refreshVendorPages(before, await readVendorPagesState(result.vendorId));
   redirect(`/admin/vendors/${result.vendorId}`);
 }
 

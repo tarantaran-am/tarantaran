@@ -9,6 +9,8 @@ import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
 import { AdminFilterControl, AdminFilterForm } from "@/features/admin/AdminFilters";
 import { ClaimLink } from "./ClaimLink";
 import { VendorTickBox } from "./VendorTickBox";
+import { HideUnconfirmedToggle } from "./HideUnconfirmedToggle";
+import { getSiteSettings } from "@/shared/lib/site-settings";
 import { OutreachSelect } from "./OutreachSelect";
 import { TrialUntilInput } from "./TrialUntilInput";
 import {
@@ -35,7 +37,7 @@ const OUTREACH_OPTIONS: { value: VendorOutreachFilter; label: string }[] = [
 
 export async function VendorListScreen({ filters, sort }: { filters: VendorListFilters; sort: VendorSort }) {
   await requireAdmin();
-  const [found, options] = await Promise.all([listVendors(filters), getVendorOptions()]);
+  const [found, options, settings] = await Promise.all([listVendors(filters), getVendorOptions(), getSiteSettings()]);
   const categoryLabel = new Map(options.categories.map(({ value, label }) => [value, label]));
   const categoryText = (vendor: (typeof found)[number]) =>
     [vendor.category, ...vendor.extraCategories].map((c) => categoryLabel.get(c)).join(", ");
@@ -48,9 +50,12 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
         title="Подрядчики"
         description={`Всего: ${vendors.length}${filtered ? " по фильтру" : ""}.`}
         actions={
-          <Link href="/admin/vendors/new" className={buttonVariants()}>
-            Добавить подрядчика
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <HideUnconfirmedToggle checked={settings.hideUnconfirmedVendors} />
+            <Link href="/admin/vendors/new" className={buttonVariants()}>
+              Добавить подрядчика
+            </Link>
+          </div>
         }
       />
 

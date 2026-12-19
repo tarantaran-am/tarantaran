@@ -114,5 +114,5 @@ async function findPhoto(photoId: string) {
 async function refresh(vendorId: string) {
   revalidatePath(`/admin/vendors/${vendorId}`);
   const vendor = await readVendorPagesState(vendorId);
-  refreshVendorPages(vendor, vendor);
+  await refreshVendorPages(vendor, vendor);
 }

@@ -6,6 +6,7 @@ import { getPathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { getRequestLocale } from "@/i18n/locale";
 import { Locale } from "@/shared/model/types";
+import { BRAND } from "@/shared/config/site";
 
 export const SITE_URL = env.NEXT_PUBLIC_APP_URL;
 
@@ -37,11 +38,13 @@ export async function localizedAlternates(path: string) {
 
 type OpenGraph = NonNullable<Metadata["openGraph"]>;
 
+// The site name stays the Latin brand in every language: Google reads it as the site name, and it must match the
+// WebSite JSON-LD on the home page, or search results show the bare domain.
 // Next.js replaces the layout's `openGraph` as a whole when a page sets its own, so pages build theirs with this
 // to keep the site name and locale.
 export async function localizedOpenGraph(openGraph: OpenGraph = {}): Promise<OpenGraph> {
-  const [locale, tBrand] = await Promise.all([getRequestLocale(), getTranslations("Brand")]);
-  return { siteName: tBrand("name"), locale: ogLocale(locale), type: "website", ...openGraph };
+  const locale = await getRequestLocale();
+  return { siteName: BRAND, locale: ogLocale(locale), type: "website", ...openGraph };
 }
 
 type MetadataKeys = { title: string; description: string };

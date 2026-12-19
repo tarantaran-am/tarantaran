@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import * as Sentry from "@sentry/nextjs";
 import { Prisma, type OutreachStatus } from "@/generated/prisma/client";
@@ -9,6 +9,8 @@ import { requireAdmin } from "@/features/admin/auth/dal";
 import { readVendorPagesState, refreshVendorPages } from "@/features/admin/revalidate";
 import { bucketStorage } from "@/shared/lib/storage";
 import { newClaimToken } from "@/features/vendor-claim/claim";
+import { SITE_SETTINGS_TAG } from "@/shared/lib/site-settings";
+import { VENDOR_COUNTS_TAG, VENDOR_PATHS_TAG, VENDOR_TOTAL_TAG, vendorTag } from "@/shared/lib/vendor-cache-tags";
 import { OUTREACH_STATUSES } from "./outreach";
 import { VENDOR_TEXT_FIELDS, vendorSchema, type VendorField, type VendorFormValues } from "./schema";
 
@@ -68,7 +70,7 @@ export async function saveVendor(
     return { status: "error", values };
   }
 
-  refreshVendorPages(before, await readVendorPagesState(id));
+  await refreshVendorPages(before, await readVendorPagesState(id));
   if (!vendorId) redirect(`/admin/vendors/${id}`);
   return { status: "saved", values };
 }
@@ -123,7 +125,7 @@ export async function setVendorOutreach(vendorId: string, status: OutreachStatus
 
   revalidatePath("/admin", "layout");
   revalidatePath("/[locale]/account", "page");
-  refreshVendorPages(before, await readVendorPagesState(vendorId));
+  await refreshVendorPages(before, await readVendorPagesState(vendorId));
 }
 
 // The vendor doesn't want to be on the site. The card is kept so the same vendor is never added again by
@@ -187,7 +189,7 @@ export async function deleteVendor(vendorId: string): Promise<void> {
 
   revalidatePath("/admin", "layout");
   revalidatePath("/[locale]/account", "page");
-  refreshVendorPages(before, null);
+  await refreshVendorPages(before, null);
   redirect("/admin/vendors");
 }
 
@@ -197,7 +199,7 @@ export async function setVendorPublished(vendorId: string, published: boolean): 
   const before = await readVendorPagesState(vendorId);
   await prisma.vendor.updateMany({ where: { id: vendorId }, data: { isPublished: published } });
   revalidatePath("/admin", "layout");
-  refreshVendorPages(before, await readVendorPagesState(vendorId));
+  await refreshVendorPages(before, await readVendorPagesState(vendorId));
 }
 
 // The "Trial до" date in the vendor list: "YYYY-MM-DD", or "" to clear it. Admin-only, so no public page changes.
@@ -207,5 +209,25 @@ export async function setVendorTrialUntil(vendorId: string, date: string): Promi
   const trialUntil = date ? new Date(`${date}T00:00:00Z`) : null;
   if (trialUntil && Number.isNaN(trialUntil.getTime())) return;
   await prisma.vendor.updateMany({ where: { id: vendorId }, data: { trialUntil } });
+  revalidatePath("/admin", "layout");
+}
+
+// «Скрыть неподтверждённых»: the site shows only vendors who agreed, or again everyone it showed before.
+// Expires the setting and the data of every vendor whose visibility it flips.
+export async function setHideUnconfirmedVendors(hide: boolean) {
+  await requireAdmin();
+  if (typeof hide !== "boolean") return;
+  await prisma.siteSettings.upsert({
+    where: { id: 1 },
+    create: { id: 1, hideUnconfirmedVendors: hide },
+    update: { hideUnconfirmedVendors: hide },
+  });
+
+  const flipped = await prisma.vendor.findMany({
+    where: { isPublished: true, outreachStatus: { in: ["not_contacted", "awaiting_reply"] } },
+    select: { category: true, slug: true },
+  });
+  for (const tag of [SITE_SETTINGS_TAG, VENDOR_COUNTS_TAG, VENDOR_TOTAL_TAG, VENDOR_PATHS_TAG]) updateTag(tag);
+  for (const vendor of flipped) updateTag(vendorTag(vendor.category, vendor.slug));
   revalidatePath("/admin", "layout");
 }

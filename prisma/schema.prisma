@@ -314,3 +314,12 @@ model Rsvp {
   @@index([visitorHash, createdAt])
   @@map("rsvps")
 }
+
+/// Site-wide switches set in the admin. A single row, id 1; until it is first saved the defaults apply.
+model SiteSettings {
+  id                     Int     @id @default(1)
+  /// Show only vendors who agreed (`agreed`). The others keep their cards and come back when it is turned off.
+  hideUnconfirmedVendors Boolean @default(false) @map("hide_unconfirmed_vendors")
+
+  @@map("site_settings")
+}

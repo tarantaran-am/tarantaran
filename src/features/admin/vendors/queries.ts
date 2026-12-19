@@ -6,7 +6,7 @@ import { CATEGORIES, isCategory } from "@/shared/config/category";
 import { MARZES } from "@/shared/config/marz";
 import { SOCIAL_NETWORKS } from "@/shared/config/social";
 import { requireAdmin } from "@/features/admin/auth/dal";
-import { SHOWN_VENDOR } from "@/shared/lib/vendor-status";
+import { getShownVendorWhere } from "@/shared/lib/site-settings";
 import type { VendorFormValues } from "./schema";
 
 export type VendorStatusFilter = "all" | "published" | "hidden";
@@ -20,11 +20,10 @@ export type VendorListFilters = {
   outreach: VendorOutreachFilter;
 };
 
-const STATUS_WHERE: Record<VendorStatusFilter, Prisma.VendorWhereInput> = {
-  all: {},
-  published: SHOWN_VENDOR,
-  hidden: { isPublished: false },
-};
+async function statusWhere(filter: VendorStatusFilter): Promise<Prisma.VendorWhereInput> {
+  if (filter === "published") return getShownVendorWhere();
+  return filter === "hidden" ? { isPublished: false } : {};
+}
 
 function outreachWhere(filter: VendorOutreachFilter): Prisma.VendorWhereInput {
   if (filter === "all") return {};
@@ -38,7 +37,7 @@ export async function listVendors({ query, category, status, outreach }: VendorL
   const where: Prisma.VendorWhereInput = {
     AND: [
       isCategory(category) ? { OR: [{ category }, { extraCategories: { has: category } }] } : {},
-      STATUS_WHERE[status],
+      await statusWhere(status),
       outreachWhere(outreach),
       query
         ? {

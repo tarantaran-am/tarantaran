@@ -10,7 +10,8 @@ import { isMarz, type MarzSlug } from "@/shared/config/marz";
 import { isCategory, type CategorySlug } from "@/shared/config/category";
 import { SOCIAL_NETWORKS, socialUrl } from "@/shared/config/social";
 import type { Locale, Vendor } from "@/shared/model/types";
-import { SHOWN_VENDOR, VERIFIED_VENDOR } from "@/shared/lib/vendor-status";
+import { VERIFIED_VENDOR } from "@/shared/lib/vendor-status";
+import { getShownVendorWhere } from "@/shared/lib/site-settings";
 import { VENDOR_COUNTS_TAG, VENDOR_PATHS_TAG, VENDOR_TOTAL_TAG, vendorTag } from "@/shared/lib/vendor-cache-tags";
 
 type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
@@ -119,7 +120,7 @@ export const getVendorCountByCategory = cache(
   unstable_cache(
     async (): Promise<Partial<Record<CategorySlug, number>>> => {
       const rows = await prisma.vendor.findMany({
-        where: SHOWN_VENDOR,
+        where: await getShownVendorWhere(),
         select: { category: true, extraCategories: true },
       });
       const counts: Partial<Record<CategorySlug, number>> = {};
@@ -134,9 +135,13 @@ export const getVendorCountByCategory = cache(
 );
 
 export const getPublishedVendorCount = cache(
-  unstable_cache(async (): Promise<number> => prisma.vendor.count({ where: SHOWN_VENDOR }), [...CACHE_KEY, "total"], {
-    tags: [VENDOR_TOTAL_TAG],
-  }),
+  unstable_cache(
+    async (): Promise<number> => prisma.vendor.count({ where: await getShownVendorWhere() }),
+    [...CACHE_KEY, "total"],
+    {
+      tags: [VENDOR_TOTAL_TAG],
+    },
+  ),
 );
 
 export type VendorFilters = {
@@ -203,7 +208,7 @@ export async function getVendorsByCategory(
 ): Promise<VendorPage> {
   return findVendorPage(
     {
-      ...SHOWN_VENDOR,
+      ...(await getShownVendorWhere()),
       ...inCategories([categorySlug]),
       ...marzWhere(filters.marz),
       ...verifiedWhere(filters.verified),
@@ -220,7 +225,7 @@ export const getVendor = cache(
     const load = unstable_cache(
       async (): Promise<Vendor | null> => {
         const row = await prisma.vendor.findFirst({
-          where: { slug, category: categorySlug, ...SHOWN_VENDOR },
+          where: { slug, category: categorySlug, ...(await getShownVendorWhere()) },
           select: vendorSelect,
         });
         return row ? toVendor(row, locale) : null;
@@ -253,7 +258,7 @@ export async function getCatalogVendors(locale: Locale, filters: CatalogFilters 
   const query = normalizeQuery(filters.query);
   return findVendorPage(
     {
-      ...SHOWN_VENDOR,
+      ...(await getShownVendorWhere()),
       ...marzWhere(filters.marz),
       ...categoriesWhere(filters.categories),
       ...verifiedWhere(filters.verified),
@@ -271,7 +276,7 @@ export async function getCatalogVendors(locale: Locale, filters: CatalogFilters 
 export const getVendorPaths = unstable_cache(
   async (): Promise<{ category: CategorySlug; slug: string }[]> => {
     const rows = await prisma.vendor.findMany({
-      where: SHOWN_VENDOR,
+      where: await getShownVendorWhere(),
       select: { slug: true, category: true },
     });
     return rows.map((r) => ({ category: r.category, slug: r.slug }));
@@ -283,7 +288,7 @@ export const getVendorPaths = unstable_cache(
 // A couple's saved vendors, the latest first. Vendors taken down since are left out, not shown broken.
 export async function getFavoriteVendors(accountId: string, locale: Locale): Promise<Vendor[]> {
   const rows = await prisma.favorite.findMany({
-    where: { accountId, vendor: SHOWN_VENDOR },
+    where: { accountId, vendor: await getShownVendorWhere() },
     orderBy: { createdAt: "desc" },
     select: { vendor: { select: vendorSelect } },
   });

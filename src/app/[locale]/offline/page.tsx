@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Container } from "@/shared/components/container";
 import { buttonVariants } from "@/shared/components/ui/button";
+import { BRAND } from "@/shared/config/site";
 import { ReloadButton } from "./ReloadButton";
 import { SavedPages } from "./SavedPages";
 
@@ -18,11 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function OfflinePage() {
-  const [t, tBrand, locale] = await Promise.all([
-    getTranslations("Offline"),
-    getTranslations("Brand"),
-    getRequestLocale(),
-  ]);
+  const [t, locale] = await Promise.all([getTranslations("Offline"), getRequestLocale()]);
 
   return (
     <>
@@ -37,7 +34,7 @@ export default async function OfflinePage() {
         <SavedPages
           locale={locale}
           // What the root layout's title template ("%s — <brand>") adds to every page's title.
-          titleSuffix={` — ${tBrand("name")}`}
+          titleSuffix={` — ${BRAND}`}
           labels={{
             title: t("savedTitle"),
             empty: t("savedEmpty"),

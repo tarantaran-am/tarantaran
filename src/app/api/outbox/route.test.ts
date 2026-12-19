@@ -19,6 +19,10 @@ vi.mock("@/env", () => ({ env: { VISITOR_HASH_SALT: "salt" } }));
 vi.mock("@/shared/lib/db", () => ({ prisma: db }));
 vi.mock("@/features/auth/dal", () => auth);
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/shared/lib/site-settings", async () => {
+  const { shownVendorWhere } = await import("@/shared/lib/vendor-status");
+  return { getShownVendorWhere: async () => shownVendorWhere(false) };
+});
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("@/features/vendor/lead-notification", () => ({ notifyNewLead: vi.fn() }));
