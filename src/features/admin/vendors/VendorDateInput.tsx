@@ -2,11 +2,23 @@
 
 import { useOptimistic, useTransition } from "react";
 import { cn } from "cn";
-import { setVendorTrialUntil } from "./actions";
+import { setVendorDate, type VendorDateField } from "./actions";
 
-// "Trial до" in the vendor list, saved as soon as a whole date is picked or the field is cleared. It has
-// no name, so the filter form around the table never sends it.
-export function TrialUntilInput({ vendorId, name, value: saved }: { vendorId: string; name: string; value: string }) {
+const LABELS: Record<VendorDateField, string> = { confirmedAt: "Подтверждён", trialUntil: "Trial до" };
+
+// A date cell of the vendor list ("Подтверждён", "Trial до"), saved as soon as a whole date is picked or the
+// field is cleared. It has no name, so the filter form around the table never sends it.
+export function VendorDateInput({
+  vendorId,
+  field,
+  name,
+  value: saved,
+}: {
+  vendorId: string;
+  field: VendorDateField;
+  name: string;
+  value: string;
+}) {
   const [pending, startTransition] = useTransition();
   const [value, setValue] = useOptimistic(saved);
 
@@ -15,13 +27,13 @@ export function TrialUntilInput({ vendorId, name, value: saved }: { vendorId: st
       type="date"
       value={value}
       disabled={pending}
-      aria-label={`Trial до: ${name}`}
+      aria-label={`${LABELS[field]}: ${name}`}
       onChange={(event) => {
         const next = event.target.value;
         if (next === value) return;
         startTransition(async () => {
           setValue(next);
-          await setVendorTrialUntil(vendorId, next);
+          await setVendorDate(vendorId, field, next);
         });
       }}
       className={cn(

@@ -116,6 +116,8 @@ model Vendor {
   /// catalog. A `declined` card is kept, without photos, so the same vendor is never added again by
   /// mistake; it is never shown, whatever isPublished says.
   outreachStatus     OutreachStatus     @default(not_contacted) @map("outreach_status")
+  /// The day the vendor agreed to be listed. Admin-only, set by hand in the vendor list.
+  confirmedAt        DateTime?          @map("confirmed_at") @db.Date
   /// The last day of the free trial of an agreed vendor: 90 days from the admin's first message to them.
   /// Admin-only, set by hand in the vendor list.
   trialUntil         DateTime?          @map("trial_until") @db.Date

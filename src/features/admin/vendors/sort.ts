@@ -12,6 +12,7 @@ export const VENDOR_SORT_COLUMNS = [
   "photos",
   "shown",
   "outreach",
+  "confirmed",
   "trial",
   "owner",
 ] as const;
@@ -30,6 +31,8 @@ export const FIRST_DIRECTION: Record<VendorSortColumn, SortDirection> = {
   shown: "asc",
   // Statuses in the order they go: not written to first.
   outreach: "asc",
+  // Earliest confirmation first.
+  confirmed: "asc",
   // Soonest end of trial first.
   trial: "asc",
   owner: "asc",
@@ -53,6 +56,7 @@ type SortableVendor = {
   instagram: string | null;
   isPublished: boolean;
   outreachStatus: OutreachStatus;
+  confirmedAt: Date | null;
   trialUntil: Date | null;
   claimToken: string | null;
   application: { account: { email: string } } | null;
@@ -96,8 +100,9 @@ export function sortVendors<T extends SortableVendor>(
         return [vendor.isPublished ? 0 : 1];
       case "outreach":
         return [OUTREACH_STATUSES.indexOf(vendor.outreachStatus)];
+      case "confirmed":
+        return vendor.confirmedAt ? [0, vendor.confirmedAt.getTime()] : [sort.direction === "asc" ? 1 : -1, 0];
       case "trial":
-        // Vendors without a trial date go last either way round.
         return vendor.trialUntil ? [0, vendor.trialUntil.getTime()] : [sort.direction === "asc" ? 1 : -1, 0];
       case "owner":
         // Accounts by e-mail, then cards with only a handover link, then no owner at all.

@@ -12,7 +12,7 @@ import { VendorTickBox } from "./VendorTickBox";
 import { HideUnconfirmedToggle } from "./HideUnconfirmedToggle";
 import { getSiteSettings } from "@/shared/lib/site-settings";
 import { OutreachSelect } from "./OutreachSelect";
-import { TrialUntilInput } from "./TrialUntilInput";
+import { VendorDateInput } from "./VendorDateInput";
 import {
   getVendorOptions,
   listVendors,
@@ -120,6 +120,7 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                   />
                 </FilterCell>
                 <FilterCell />
+                <FilterCell />
                 <FilterCell>
                   {(filtered || sort) && (
                     <Link href="/admin/vendors" className={buttonVariants({ variant: "ghost" })}>
@@ -135,6 +136,7 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                 <SortHeader column="photos" label="Фото" filters={filters} sort={sort} alignRight />
                 <SortHeader column="shown" label="На сайте" filters={filters} sort={sort} />
                 <SortHeader column="outreach" label="Статус" filters={filters} sort={sort} />
+                <SortHeader column="confirmed" label="Подтверждён" filters={filters} sort={sort} />
                 <SortHeader column="trial" label="Trial до" filters={filters} sort={sort} />
                 <SortHeader column="owner" label="Владелец" filters={filters} sort={sort} />
               </tr>
@@ -142,7 +144,7 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
             <tbody>
               {vendors.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-16 text-center text-sm text-muted-foreground">
+                  <td colSpan={9} className="py-16 text-center text-sm text-muted-foreground">
                     Никого не нашлось.
                   </td>
                 </tr>
@@ -181,10 +183,21 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
                     <OutreachSelect vendorId={vendor.id} name={vendor.nameRu} status={vendor.outreachStatus} compact />
                   </td>
                   <td className="px-5 py-3">
-                    {/* Only agreed vendors have a trial; a date left from before is still shown, to be cleared. */}
-                    {(vendor.outreachStatus === "agreed" || vendor.trialUntil) && (
-                      <TrialUntilInput
+                    {/* Only agreed vendors have these dates; a date left from before is still shown, to be cleared. */}
+                    {(vendor.outreachStatus === "agreed" || vendor.confirmedAt) && (
+                      <VendorDateInput
                         vendorId={vendor.id}
+                        field="confirmedAt"
+                        name={vendor.nameRu}
+                        value={vendor.confirmedAt?.toISOString().slice(0, 10) ?? ""}
+                      />
+                    )}
+                  </td>
+                  <td className="px-5 py-3">
+                    {(vendor.outreachStatus === "agreed" || vendor.trialUntil) && (
+                      <VendorDateInput
+                        vendorId={vendor.id}
+                        field="trialUntil"
                         name={vendor.nameRu}
                         value={vendor.trialUntil?.toISOString().slice(0, 10) ?? ""}
                       />
