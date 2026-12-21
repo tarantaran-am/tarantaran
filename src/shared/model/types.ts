@@ -20,6 +20,8 @@ export interface Vendor {
   cover: string;
   photos: string[];
   isVerified: boolean;
+  /** Unconfirmed and with no owner: the page offers "Is this your page?". */
+  canClaim: boolean;
 }
 
 export interface Category {

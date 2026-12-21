@@ -1095,6 +1095,36 @@
       "failed": "Couldn’t copy it. Tap the link above to select it and copy it by hand."
     }
   },
+  "ClaimRequest": {
+    "open": "Is this your page? Get access for free",
+    "title": "Is this your page?",
+    "benefits": {
+      "edit": "Change the photos and description yourself",
+      "stats": "See how many people opened your contacts",
+      "badge": "Get the “Verified” badge — such pages rank higher in the catalog"
+    },
+    "name": "Your name",
+    "contact": "Instagram or phone",
+    "contactPlaceholder": "@yourstudio or +374 …",
+    "submit": "Send",
+    "submitting": "Sending…",
+    "howWeCheck": "We’ll check it against the contacts on the page and send a sign-in link to the Instagram or WhatsApp listed there. It’s free.",
+    "submitted": {
+      "title": "Request sent",
+      "desc": "We’ll check it and send a sign-in link to the contacts listed on the page, usually within a day."
+    },
+    "unavailable": {
+      "title": "This page is already verified",
+      "desc": "This page already has an owner. If that’s you, sign in to your account or write to us."
+    },
+    "errors": {
+      "name": "Please enter your name",
+      "contact": "Please enter your Instagram or phone",
+      "generic": "Couldn't send. Please try again.",
+      "tooMany": "Too many requests in a row. Please try again in an hour."
+    },
+    "close": "Close"
+  },
   "VendorStats": {
     "title": "Statistics",
     "description": "How couples respond to your page: the last {days} days and all time.",

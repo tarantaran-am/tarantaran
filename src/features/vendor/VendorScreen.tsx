@@ -14,6 +14,7 @@ import { JsonLd } from "@/shared/components/JsonLd";
 import { VerifiedBadge } from "@/shared/components/VerifiedBadge";
 import { getRequestLocale } from "@/i18n/locale";
 import { getVendorHeadline } from "@/features/vendor/metadata";
+import { ClaimRequestDialog } from "@/features/vendor-claim/ClaimRequestDialog";
 
 export async function VendorScreen({ categorySlug, slug }: { categorySlug: string; slug: string }) {
   const lang = await getRequestLocale();
@@ -106,6 +107,7 @@ export async function VendorScreen({ categorySlug, slug }: { categorySlug: strin
             address={vendor.address}
             links={links}
           />
+          {vendor.canClaim && <ClaimRequestDialog vendorId={vendor.id} vendorName={vendor.name} />}
         </div>
       </div>
     </>

@@ -130,6 +130,7 @@ model Vendor {
   leads              VendorLead[]
   favorites          Favorite[]
   application        VendorApplication?
+  claimRequests      ClaimRequest[]
 
   @@index([category, isPublished])
   @@index([extraCategories], type: Gin)
@@ -163,6 +164,39 @@ model ContactEvent {
   @@unique([vendorId, kind, day, visitorHash])
   @@index([vendorId, day])
   @@map("vendor_contact_events")
+}
+
+/// Where the admin is with a request for access to a page.
+enum ClaimRequestStatus {
+  /// Not looked at yet.
+  new
+  /// The admin sent the card's personal link to the contact the card lists.
+  sent
+  /// Not the vendor, spam, or a repeat.
+  rejected
+}
+
+/// "Is this your page?" on the page of a vendor no one owns yet: someone says the page is theirs and
+/// leaves a contact. The admin checks it against the card's own contacts and sends the personal link
+/// (/claim/<token>) only there, never to the contact left here, so a stranger can't take a page.
+model ClaimRequest {
+  id          String             @id @default(dbgenerated("gen_random_uuid()"))
+  vendorId    String             @map("vendor_id")
+  vendor      Vendor             @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  name        String
+  /// Instagram, phone or anything else to reach them by, as typed.
+  contact     String
+  locale      String
+  status      ClaimRequestStatus @default(new)
+  /// sha256(salt | IP), only used to rate-limit submissions.
+  visitorHash String?            @map("visitor_hash")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  handledAt   DateTime?          @map("handled_at")
+
+  @@index([status, createdAt])
+  @@index([vendorId, status])
+  @@index([visitorHash, createdAt])
+  @@map("claim_requests")
 }
 
 /// A request sent to a vendor from the "send a request" form on the vendor page.

@@ -61,6 +61,7 @@ type VendorRow = {
   category: CategoryEnum;
   extraCategories: CategoryEnum[];
   outreachStatus: OutreachStatus;
+  claimToken: string | null;
   photos: PhotoRow[];
 };
 
@@ -85,6 +86,8 @@ const vendorSelect = {
   category: true,
   extraCategories: true,
   outreachStatus: true,
+  // Read only to tell whether the card has an owner; the token itself never leaves toVendor.
+  claimToken: true,
   photos: {
     where: { isApproved: true },
     orderBy: { sortOrder: "asc" },
@@ -113,6 +116,8 @@ function toVendor(row: VendorRow, locale: Locale): Vendor {
     cover,
     photos: row.photos.map((p) => p.blobUrl),
     isVerified: row.outreachStatus === "agreed",
+    // No owner yet (an owned card has no personal link) and not confirmed: "Is this your page?" is shown.
+    canClaim: row.outreachStatus !== "agreed" && row.claimToken !== null,
   };
 }
 

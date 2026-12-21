@@ -10,6 +10,7 @@ const ITEMS: { href: Route; label: string }[] = [
   { href: "/admin/vendors", label: "Подрядчики" },
   { href: "/admin/applications", label: "Анкеты" },
   { href: "/admin/leads", label: "Заявки" },
+  { href: "/admin/claims", label: "Доступ к страницам" },
   { href: "/admin/invitations", label: "Приглашения" },
   { href: "/admin/stats", label: "Статистика" },
 ];
