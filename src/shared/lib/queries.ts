@@ -3,11 +3,18 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/shared/lib/db";
-import { Prisma, type Category as CategoryEnum, type Marz, type OutreachStatus } from "@/generated/prisma/client";
+import {
+  Prisma,
+  type Category as CategoryEnum,
+  type Cuisine,
+  type Marz,
+  type OutreachStatus,
+} from "@/generated/prisma/client";
 import { normalizePage, normalizeQuery, parseList } from "@/shared/lib/listing-params";
 import { rotationOrder, rotationSeed } from "@/shared/lib/vendor-rotation";
 import { isMarz, type MarzSlug } from "@/shared/config/marz";
 import { isCategory, type CategorySlug } from "@/shared/config/category";
+import type { CuisineSlug } from "@/shared/config/cuisine";
 import { SOCIAL_NETWORKS, socialUrl } from "@/shared/config/social";
 import type { Locale, Vendor } from "@/shared/model/types";
 import { VERIFIED_VENDOR } from "@/shared/lib/vendor-status";
@@ -19,6 +26,8 @@ const _marzMatchesSchema: Exact<MarzSlug, Marz> = true;
 void _marzMatchesSchema;
 const _categoryMatchesSchema: Exact<CategorySlug, CategoryEnum> = true;
 void _categoryMatchesSchema;
+const _cuisineMatchesSchema: Exact<CuisineSlug, Cuisine> = true;
+void _cuisineMatchesSchema;
 
 export type { Locale };
 
@@ -58,6 +67,14 @@ type VendorRow = {
   telegram: string | null;
   whatsapp: string | null;
   website: string | null;
+  capacity: number | null;
+  guestPriceFrom: number | null;
+  guestPriceTo: number | null;
+  cuisines: Cuisine[];
+  parking: boolean | null;
+  outdoor: boolean | null;
+  latitude: number | null;
+  longitude: number | null;
   category: CategoryEnum;
   extraCategories: CategoryEnum[];
   outreachStatus: OutreachStatus;
@@ -83,6 +100,14 @@ const vendorSelect = {
   telegram: true,
   whatsapp: true,
   website: true,
+  capacity: true,
+  guestPriceFrom: true,
+  guestPriceTo: true,
+  cuisines: true,
+  parking: true,
+  outdoor: true,
+  latitude: true,
+  longitude: true,
   category: true,
   extraCategories: true,
   outreachStatus: true,
@@ -115,6 +140,15 @@ function toVendor(row: VendorRow, locale: Locale): Vendor {
     ),
     cover,
     photos: row.photos.map((p) => p.blobUrl),
+    venue: {
+      capacity: row.capacity,
+      priceFrom: row.guestPriceFrom,
+      priceTo: row.guestPriceTo,
+      cuisines: row.cuisines,
+      parking: row.parking,
+      outdoor: row.outdoor,
+      coords: row.latitude !== null && row.longitude !== null ? [row.latitude, row.longitude] : null,
+    },
     isVerified: row.outreachStatus === "agreed",
     // No owner yet (an owned card has no personal link) and not confirmed: "Is this your page?" is shown.
     canClaim: row.outreachStatus !== "agreed" && row.claimToken !== null,
@@ -278,13 +312,18 @@ export async function getCatalogVendors(locale: Locale, filters: CatalogFilters 
   );
 }
 
+// `updatedAt` is when the page's content last changed, null when that isn't known. A string: the cache stores JSON.
 export const getVendorPaths = unstable_cache(
-  async (): Promise<{ category: CategorySlug; slug: string }[]> => {
+  async (): Promise<{ category: CategorySlug; slug: string; updatedAt: string | null }[]> => {
     const rows = await prisma.vendor.findMany({
       where: await getShownVendorWhere(),
-      select: { slug: true, category: true },
+      select: { slug: true, category: true, contentUpdatedAt: true },
     });
-    return rows.map((r) => ({ category: r.category, slug: r.slug }));
+    return rows.map((r) => ({
+      category: r.category,
+      slug: r.slug,
+      updatedAt: r.contentUpdatedAt?.toISOString() ?? null,
+    }));
   },
   [...CACHE_KEY, "paths"],
   { tags: [VENDOR_PATHS_TAG] },

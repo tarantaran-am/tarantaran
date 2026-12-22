@@ -40,6 +40,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run format:check` | Verify formatting                  |
 | `npm test`             | Run unit tests                     |
 | `npm run analyze`      | Inspect bundle size                |
+| `npm run indexnow`     | Report pages to Yandex (dry run)   |
 | `npx playwright test`  | Run end-to-end tests               |
 
 ## Project structure

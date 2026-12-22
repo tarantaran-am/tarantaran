@@ -13,6 +13,8 @@ import { localizedAlternates, SITE_URL } from "@/shared/config/seo";
 import { JsonLd } from "@/shared/components/JsonLd";
 import { VerifiedBadge } from "@/shared/components/VerifiedBadge";
 import { getRequestLocale } from "@/i18n/locale";
+import { vendorJsonLd } from "@/features/vendor/json-ld";
+import { VenueDetailsList } from "@/features/vendor/VenueDetailsList";
 import { getVendorHeadline } from "@/features/vendor/metadata";
 import { ClaimRequestDialog } from "@/features/vendor-claim/ClaimRequestDialog";
 
@@ -37,27 +39,9 @@ export async function VendorScreen({ categorySlug, slug }: { categorySlug: strin
     (await localizedAlternates(`/catalog/${categorySlug}/${slug}`)).alternates.canonical,
     SITE_URL,
   ).toString();
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    "@id": pageUrl,
-    url: pageUrl,
-    name: vendor.name,
-    description: vendor.description,
-    image: vendor.photos,
-    address: {
-      "@type": "PostalAddress",
-      addressRegion: region,
-      streetAddress: vendor.address || undefined,
-      addressCountry: "AM",
-    },
-    areaServed: region,
-    telephone: vendor.phone || undefined,
-  };
-
   return (
     <>
-      <JsonLd data={jsonLd} />
+      <JsonLd data={vendorJsonLd(vendor, pageUrl, tMarz)} />
 
       <div className="mb-8">
         <Breadcrumbs
@@ -96,6 +80,7 @@ export async function VendorScreen({ categorySlug, slug }: { categorySlug: strin
             <p className="mb-8 max-w-2xl text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
               {vendor.description}
             </p>
+            <VenueDetailsList venue={vendor.venue} />
           </div>
         </div>
 
@@ -105,6 +90,7 @@ export async function VendorScreen({ categorySlug, slug }: { categorySlug: strin
             vendorName={vendor.name}
             phone={vendor.phone}
             address={vendor.address}
+            coords={vendor.venue.coords}
             links={links}
           />
           {vendor.canClaim && <ClaimRequestDialog vendorId={vendor.id} vendorName={vendor.name} />}

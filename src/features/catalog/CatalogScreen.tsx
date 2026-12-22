@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -28,6 +29,9 @@ export async function CatalogScreen({ searchParams: params }: { searchParams: Se
     getCategories(),
     getCatalogVendors(lang, { marz, categories: categoriesParam, query, verified, page: Number(params.page) }),
   ]);
+
+  // Past the last page there is nothing to show: a 404, or search engines would keep endless empty pages.
+  if (page > totalPages) notFound();
 
   const selectedCategorySlugs = parseList(categoriesParam);
   const selectedCategoryNames = allCategories

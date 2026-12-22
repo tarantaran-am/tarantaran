@@ -8,7 +8,7 @@ import { prisma } from "@/shared/lib/db";
 import { z } from "@/shared/lib/zod";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { readVendorPagesState, refreshVendorPages } from "@/features/admin/revalidate";
-import { vendorSchema } from "@/features/admin/vendors/schema";
+import { vendorSlugSchema } from "@/features/admin/vendors/schema";
 import { CARD_SELECT, mergeExtraCategories } from "@/features/vendor-application/card";
 import { SOCIAL_NETWORKS } from "@/shared/config/social";
 import { bucketStorage } from "@/shared/lib/storage";
@@ -56,7 +56,7 @@ export async function approveApplication(
       before = await readVendorPagesState(application.vendorId);
       result = await applyChanges(id, application.vendorId, adminMessage);
     } else {
-      const slug = vendorSchema.shape.slug.safeParse(values.slug);
+      const slug = vendorSlugSchema.safeParse(values.slug);
       if (!slug.success) return { status: "invalid", ...values };
       result = { vendorId: await createCard(id, slug.data, adminMessage), removedFiles: [] };
     }
@@ -151,6 +151,7 @@ function applyChanges(
       data: {
         ...cardFields(application),
         extraCategories: mergeExtraCategories(card, application.extraCategory, application.category),
+        contentUpdatedAt: new Date(),
       },
     });
     await tx.photo.deleteMany({ where: { id: { in: dropped.map((photo) => photo.id) } } });

@@ -376,7 +376,8 @@
     "label": "Pages",
     "prev": "Previous",
     "next": "Next",
-    "status": "{page} of {totalPages}"
+    "page": "Page {page}",
+    "metaTitle": "{title} — page {page}"
   },
   "NotFoundPage": {
     "eyebrow": "404",
@@ -581,7 +582,8 @@
   },
   "CategoryPage": {
     "metaTitle": "{title} in Yerevan and Armenia",
-    "metaDescription": "{title}: portfolios, photos and contacts. {description}",
+    "metaDescription": "{title}: {count, plural, =0 {photos and contacts} one {# option with photos and contacts} other {# options with photos and contacts}}.",
+    "metaCall": "Compare them and send a request directly.",
     "faq": "Frequently asked questions",
     "posts": "Worth reading"
   },
@@ -600,8 +602,41 @@
   "VendorPage": {
     "website": "Website",
     "links": "Links",
+    "openInMaps": "Open in maps",
     "metaTitle": "{name}, {role} {where}",
-    "metaDescription": "{name}, {role} {where}: portfolio photos, details and contacts."
+    "metaTitleVenue": "{name} — wedding venue {where}",
+    "metaTitleVenueWith": "{name} — wedding venue {where}: {facts}",
+    "metaFacts": {
+      "photos": "photos",
+      "address": "address",
+      "phone": "phone"
+    },
+    "metaLead": "{name}, {role} {where}.",
+    "metaCall": "See the photos and send a request directly.",
+    "metaStop": "."
+  },
+  "VenueDetails": {
+    "title": "About the venue",
+    "capacity": "Capacity",
+    "capacityValue": "up to {count, plural, one {# guest} other {# guests}}",
+    "price": "Price per guest",
+    "priceRange": "{from}–{to} ֏",
+    "priceExact": "{price} ֏",
+    "priceFrom": "from {from} ֏",
+    "priceTo": "up to {to} ֏",
+    "cuisine": "Cuisine",
+    "parking": "Parking",
+    "outdoor": "Yard or terrace",
+    "yes": "yes",
+    "no": "no",
+    "cuisines": {
+      "armenian": "Armenian",
+      "european": "European",
+      "georgian": "Georgian",
+      "italian": "Italian",
+      "eastern": "Middle Eastern",
+      "russian": "Russian"
+    }
   },
   "LeadNotification": {
     "title": "New request from {brand}",

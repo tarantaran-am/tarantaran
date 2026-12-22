@@ -6,7 +6,7 @@
 export const VENDOR_COUNTS_TAG = "vendor-counts";
 // The total number of shown vendors (the about page).
 export const VENDOR_TOTAL_TAG = "vendor-total";
-// The addresses of shown vendors (the sitemap, the list of prebuilt vendor pages).
+// The addresses of shown vendors and when each last changed (the sitemap, the list of prebuilt vendor pages).
 export const VENDOR_PATHS_TAG = "vendor-paths";
 // One vendor's data at one address (its page). Keyed by address, so a 404 there is refreshed too
 // when a vendor appears at it.

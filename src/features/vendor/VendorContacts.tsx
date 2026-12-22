@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Modal, ModalHeader } from "@/shared/components/Modal";
 import { SocialIcon } from "@/shared/components/SocialIcon";
 import { LeadDialog } from "@/features/vendor/LeadDialog";
+import type { VenueDetails } from "@/shared/model/types";
 import { SOCIAL_LABELS, type ContactEventKind, type SocialNetwork } from "@/shared/config/social";
 
 export function VendorContacts({
@@ -13,12 +14,14 @@ export function VendorContacts({
   vendorName,
   phone,
   address,
+  coords,
   links,
 }: {
   vendorId: string;
   vendorName: string;
   phone: string;
   address: string;
+  coords: VenueDetails["coords"];
   links: { network: SocialNetwork; href: string }[];
 }) {
   const t = useTranslations("LeadActions");
@@ -95,12 +98,24 @@ export function VendorContacts({
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{t("mentionUsHint")}</p>
       </div>
 
-      {address && (
+      {(address || coords) && (
         <div className="border border-border bg-background p-6">
           <div className="mb-4 text-[10px] tracking-wider text-muted-foreground uppercase">{tVendor("links")}</div>
           <div className="flex items-start gap-2.5 text-sm text-foreground">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span>{address}</span>
+            <div className="flex flex-col gap-1.5">
+              {address && <span>{address}</span>}
+              {coords && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${coords[0]}%2C${coords[1]}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline decoration-foreground/25 underline-offset-4 transition-opacity hover:opacity-70"
+                >
+                  {tVendor("openInMaps")}
+                </a>
+              )}
+            </div>
           </div>
         </div>
       )}

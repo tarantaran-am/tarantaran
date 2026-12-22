@@ -376,7 +376,8 @@
     "label": "Էջեր",
     "prev": "Հետ",
     "next": "Առաջ",
-    "status": "{page} / {totalPages}"
+    "page": "Էջ {page}",
+    "metaTitle": "{title} — էջ {page}"
   },
   "NotFoundPage": {
     "eyebrow": "404",
@@ -581,7 +582,8 @@
   },
   "CategoryPage": {
     "metaTitle": "{title} Երևանում և Հայաստանում",
-    "metaDescription": "{title}՝ աշխատանքների լուսանկարներ, պորտֆոլիո և կոնտակտներ։ {description}",
+    "metaDescription": "{title}՝ {count, plural, =0 {լուսանկարներ և կոնտակտներ} other {# տարբերակ լուսանկարներով}}։",
+    "metaCall": "Համեմատեք և ուղարկեք հարցում ուղղակիորեն։",
     "faq": "Հաճախ տրվող հարցեր",
     "posts": "Օգտակար նյութեր"
   },
@@ -600,8 +602,41 @@
   "VendorPage": {
     "website": "Կայք",
     "links": "Կոնտակտներ",
+    "openInMaps": "Բացել քարտեզում",
     "metaTitle": "{name}, {role} {where}",
-    "metaDescription": "{name}, {role} {where}՝ աշխատանքների լուսանկարներ, նկարագրություն և կոնտակտներ։"
+    "metaTitleVenue": "{name} — սրահ {where}",
+    "metaTitleVenueWith": "{name} — սրահ {where}՝ {facts}",
+    "metaFacts": {
+      "photos": "լուսանկարներ",
+      "address": "հասցե",
+      "phone": "հեռախոս"
+    },
+    "metaLead": "{name}, {role} {where}։",
+    "metaCall": "Դիտեք լուսանկարները և ուղարկեք հարցում ուղղակիորեն։",
+    "metaStop": "։"
+  },
+  "VenueDetails": {
+    "title": "Սրահի մասին",
+    "capacity": "Տարողություն",
+    "capacityValue": "մինչև {count} հյուր",
+    "price": "Մեկ հյուրի գինը",
+    "priceRange": "{from}–{to} ֏",
+    "priceExact": "{price} ֏",
+    "priceFrom": "{from} ֏-ից",
+    "priceTo": "մինչև {to} ֏",
+    "cuisine": "Խոհանոց",
+    "parking": "Կայանատեղի",
+    "outdoor": "Բակ կամ տեռաս",
+    "yes": "կա",
+    "no": "չկա",
+    "cuisines": {
+      "armenian": "հայկական",
+      "european": "եվրոպական",
+      "georgian": "վրացական",
+      "italian": "իտալական",
+      "eastern": "արևելյան",
+      "russian": "ռուսական"
+    }
   },
   "LeadNotification": {
     "title": "Նոր հարցում {brand}-ից",

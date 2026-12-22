@@ -49,14 +49,18 @@ export async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
       entries(`/invitations/templates/${template}`, { changeFrequency: "monthly", priority: 0.6 }),
     ),
     ...CATEGORIES.flatMap((slug) => entries(`/catalog/${slug}`, { changeFrequency: "daily", priority: 0.9 })),
-    ...vendorPaths.flatMap(({ category, slug }) =>
-      entries(`/catalog/${category}/${slug}`, { changeFrequency: "weekly", priority: 0.7 }),
+    ...vendorPaths.flatMap(({ category, slug, updatedAt }) =>
+      entries(`/catalog/${category}/${slug}`, {
+        changeFrequency: "weekly",
+        priority: 0.7,
+        ...(updatedAt ? { lastModified: updatedAt } : {}),
+      }),
     ),
     ...getBlogPosts(routing.defaultLocale).flatMap((post) =>
       entries(`/blog/${post.slug}`, {
         changeFrequency: "monthly",
         priority: 0.4,
-        lastModified: post.publishedAt,
+        lastModified: post.updatedAt,
       }),
     ),
   ];

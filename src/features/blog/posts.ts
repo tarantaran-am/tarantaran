@@ -20,6 +20,8 @@ export type BlogPostMeta = {
   excerpt: string;
   cover: string;
   publishedAt: string;
+  // When the text last changed, the publication date if it never has.
+  updatedAt: string;
   rubric: Rubric;
   locale: Locale;
 };
@@ -40,6 +42,7 @@ function readMeta(slug: string, locale: Locale): BlogPostMeta | undefined {
     excerpt: String(data.excerpt ?? ""),
     cover: BLOG_COVERS[slug]?.src ?? "",
     publishedAt: String(data.publishedAt),
+    updatedAt: String(data.updatedAt ?? data.publishedAt),
     rubric: data.rubric,
     locale,
   };

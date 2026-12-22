@@ -14,6 +14,7 @@ import { getSiteSettings } from "@/shared/lib/site-settings";
 import { OutreachSelect } from "./OutreachSelect";
 import { VendorDateInput } from "./VendorDateInput";
 import {
+  countUnconfirmed,
   getVendorOptions,
   listVendors,
   type VendorListFilters,
@@ -37,7 +38,12 @@ const OUTREACH_OPTIONS: { value: VendorOutreachFilter; label: string }[] = [
 
 export async function VendorListScreen({ filters, sort }: { filters: VendorListFilters; sort: VendorSort }) {
   await requireAdmin();
-  const [found, options, settings] = await Promise.all([listVendors(filters), getVendorOptions(), getSiteSettings()]);
+  const [found, options, settings, counts] = await Promise.all([
+    listVendors(filters),
+    getVendorOptions(),
+    getSiteSettings(),
+    countUnconfirmed(),
+  ]);
   const categoryLabel = new Map(options.categories.map(({ value, label }) => [value, label]));
   const categoryText = (vendor: (typeof found)[number]) =>
     [vendor.category, ...vendor.extraCategories].map((c) => categoryLabel.get(c)).join(", ");
@@ -51,7 +57,7 @@ export async function VendorListScreen({ filters, sort }: { filters: VendorListF
         description={`Всего: ${vendors.length}${filtered ? " по фильтру" : ""}.`}
         actions={
           <div className="flex flex-wrap items-center gap-4">
-            <HideUnconfirmedToggle checked={settings.hideUnconfirmedVendors} />
+            <HideUnconfirmedToggle checked={settings.hideUnconfirmedVendors} counts={counts} />
             <Link href="/admin/vendors/new" className={buttonVariants()}>
               Добавить подрядчика
             </Link>

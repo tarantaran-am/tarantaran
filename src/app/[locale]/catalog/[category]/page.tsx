@@ -9,7 +9,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata(props: PageProps<"/[locale]/catalog/[category]">) {
   const { category } = await props.params;
-  return getCategoryMetadata(category);
+  return getCategoryMetadata(category, await props.searchParams);
 }
 
 export default async function CategoryPage(props: PageProps<"/[locale]/catalog/[category]">) {

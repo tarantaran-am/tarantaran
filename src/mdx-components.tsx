@@ -12,7 +12,9 @@ const components: MDXComponents = {
   h3: ({ children }) => <h3 className="mt-10 mb-3 font-sans text-base font-medium text-foreground">{children}</h3>,
   p: ({ children }) => <p className="mb-5 text-[15px] leading-[1.75] text-muted-foreground">{children}</p>,
   ul: ({ children }) => <ul className="mb-6 flex list-none flex-col gap-2.5 pl-0">{children}</ul>,
-  ol: ({ children }) => <ol className="mb-6 flex list-decimal flex-col gap-2.5 pl-5">{children}</ol>,
+  ol: ({ children }) => (
+    <ol className="mb-6 flex list-decimal flex-col gap-2.5 pl-5 [&>li]:pl-1 [&>li]:before:hidden">{children}</ol>
+  ),
   li: ({ children }) => (
     <li className="relative pl-5 text-[15px] leading-[1.7] text-muted-foreground before:absolute before:top-[0.7em] before:left-0 before:h-px before:w-1.5 before:bg-foreground/35">
       {children}

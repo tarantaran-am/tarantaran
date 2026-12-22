@@ -9,7 +9,7 @@ import "../globals.css";
 import { routing } from "@/i18n/routing";
 import { fontVariables } from "@/app/fonts";
 import { isProductionDeployment } from "@/shared/config/deployment";
-import { SITE_URL, localizedOpenGraph } from "@/shared/config/seo";
+import { SITE_URL, siteOpenGraph } from "@/shared/config/seo";
 import { BRAND } from "@/shared/config/site";
 import { Header } from "@/shared/components/Header";
 import { Footer } from "@/shared/components/Footer";
@@ -36,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s — ${BRAND}`,
     },
     description: t("description"),
-    openGraph: await localizedOpenGraph(),
+    openGraph: await siteOpenGraph(),
     twitter: { card: "summary_large_image" },
   };
 }

@@ -28,6 +28,7 @@ export async function ArticleScreen({ slug }: { slug: string }) {
     description: post.excerpt || undefined,
     image: post.cover ? new URL(post.cover, SITE_URL).toString() : undefined,
     datePublished: post.publishedAt,
+    dateModified: post.updatedAt,
     inLanguage: lang,
     author: { "@type": "Organization", name: BRAND },
     publisher: { "@type": "Organization", name: BRAND },

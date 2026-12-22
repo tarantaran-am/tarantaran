@@ -68,6 +68,16 @@ enum VendorApplicationStatus {
   rejected
 }
 
+/// What a venue cooks.
+enum Cuisine {
+  armenian
+  european
+  georgian
+  italian
+  eastern
+  russian
+}
+
 /// The admin's contact with a vendor whose card is on the site.
 enum OutreachStatus {
   /// Not written to yet.
@@ -111,6 +121,18 @@ model Vendor {
   telegram           String?
   whatsapp           String?
   website            String?
+  /// For a venue, all optional; the site shows only the filled ones. Guests it seats at a wedding.
+  capacity           Int?
+  /// Price per guest, in AMD.
+  guestPriceFrom     Int?               @map("guest_price_from")
+  guestPriceTo       Int?               @map("guest_price_to")
+  cuisines           Cuisine[]          @default([])
+  /// Null is "not known", which the site leaves out; false is shown as "no parking".
+  parking            Boolean?
+  /// A yard, a garden or a terrace guests can use.
+  outdoor            Boolean?
+  latitude           Float?
+  longitude          Float?
   isPublished        Boolean            @default(true) @map("is_published")
   /// Where the admin is with the vendor. `agreed` is shown as a badge and such vendors come first in the
   /// catalog. A `declined` card is kept, without photos, so the same vendor is never added again by
@@ -125,6 +147,9 @@ model Vendor {
   /// becomes the owner, and it is cleared. A card's owner is the account whose application points at it.
   claimToken         String?            @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)")) @map("claim_token")
   createdAt          DateTime           @default(now()) @map("created_at")
+  /// When what the site shows of the card last changed (its text, contacts or photos, not the outreach status):
+  /// `lastmod` in the sitemap. Null for a card not edited since the field appeared, as the date isn't known.
+  contentUpdatedAt   DateTime?          @default(now()) @map("content_updated_at")
   photos             Photo[]
   contactEvents      ContactEvent[]
   leads              VendorLead[]

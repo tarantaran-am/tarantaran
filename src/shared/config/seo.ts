@@ -38,13 +38,28 @@ export async function localizedAlternates(path: string) {
 
 type OpenGraph = NonNullable<Metadata["openGraph"]>;
 
+const DEFAULT_SHARE_IMAGE = { width: 1200, height: 630, type: "image/png" };
+
 // The site name stays the Latin brand in every language: Google reads it as the site name, and it must match the
 // WebSite JSON-LD on the home page, or search results show the bare domain.
 // Next.js replaces the layout's `openGraph` as a whole when a page sets its own, so pages build theirs with this
-// to keep the site name and locale.
-export async function localizedOpenGraph(openGraph: OpenGraph = {}): Promise<OpenGraph> {
-  const locale = await getRequestLocale();
-  return { siteName: BRAND, locale: ogLocale(locale), type: "website", ...openGraph };
+// to keep the site name and locale. The default share image is lost the same way, so a page with no picture of its
+// own gets it back here.
+export async function localizedOpenGraph(path: string, openGraph: OpenGraph = {}): Promise<OpenGraph> {
+  const [locale, base, t] = await Promise.all([getRequestLocale(), siteOpenGraph(), getTranslations("Metadata")]);
+  return {
+    ...base,
+    url: getPathname({ href: path, locale }),
+    ...openGraph,
+    images: openGraph.images ?? [
+      { ...DEFAULT_SHARE_IMAGE, url: `/${locale}/opengraph-image/default`, alt: t("title") },
+    ],
+  };
+}
+
+// The layout's own, for pages that set none.
+export async function siteOpenGraph(): Promise<OpenGraph> {
+  return { siteName: BRAND, locale: ogLocale(await getRequestLocale()), type: "website" };
 }
 
 type MetadataKeys = { title: string; description: string };
@@ -60,6 +75,7 @@ export function staticPageMetadata(namespace: string, path: string, keys: Partia
       title: t(title),
       description: t(description),
       ...(await localizedAlternates(path)),
+      openGraph: await localizedOpenGraph(path),
     };
   };
 }

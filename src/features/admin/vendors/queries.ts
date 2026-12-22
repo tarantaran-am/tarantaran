@@ -4,9 +4,11 @@ import type { OutreachStatus, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/shared/lib/db";
 import { CATEGORIES, isCategory } from "@/shared/config/category";
 import { MARZES } from "@/shared/config/marz";
+import { CUISINES } from "@/shared/config/cuisine";
 import { SOCIAL_NETWORKS } from "@/shared/config/social";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { getShownVendorWhere } from "@/shared/lib/site-settings";
+import { shownVendorWhere } from "@/shared/lib/vendor-status";
 import type { VendorFormValues } from "./schema";
 
 export type VendorStatusFilter = "all" | "published" | "hidden";
@@ -75,6 +77,22 @@ export async function listVendors({ query, category, status, outreach }: VendorL
   });
 }
 
+// How many cards «Скрыть неподтверждённых» takes off the site, for the warning before it is turned on.
+export async function countUnconfirmed() {
+  await requireAdmin();
+  const count = (hideUnconfirmed: boolean, where: Prisma.VendorWhereInput = {}) =>
+    prisma.vendor.count({ where: { ...shownVendorWhere(hideUnconfirmed), ...where } });
+  const [total, confirmed, venues, confirmedVenues] = await Promise.all([
+    count(false),
+    count(true),
+    count(false, { category: "venues" }),
+    count(true, { category: "venues" }),
+  ]);
+  return { total, confirmed, venues, confirmedVenues };
+}
+
+export type UnconfirmedCounts = Awaited<ReturnType<typeof countUnconfirmed>>;
+
 // Who the card belongs to: the vendor's account, or the personal link that hands it over while it has none.
 export async function getVendorOwner(vendorId: string) {
   await requireAdmin();
@@ -97,6 +115,9 @@ export async function getVendorOwner(vendorId: string) {
   );
 }
 
+// How a yes/no the admin may leave unanswered travels in the form.
+const flagValue = (value: boolean | null) => (value === null ? "" : value ? "yes" : "no");
+
 export async function getVendorFormValues(id: string): Promise<{ values: VendorFormValues; slug: string } | null> {
   await requireAdmin();
 
@@ -118,6 +139,13 @@ export async function getVendorFormValues(id: string): Promise<{ values: VendorF
       phone: vendor.phone ?? "",
       address: vendor.address ?? "",
       marzes: vendor.marzes,
+      capacity: vendor.capacity?.toString() ?? "",
+      guestPriceFrom: vendor.guestPriceFrom?.toString() ?? "",
+      guestPriceTo: vendor.guestPriceTo?.toString() ?? "",
+      cuisines: vendor.cuisines,
+      parking: flagValue(vendor.parking),
+      outdoor: flagValue(vendor.outdoor),
+      coords: vendor.latitude !== null && vendor.longitude !== null ? `${vendor.latitude}, ${vendor.longitude}` : "",
       isPublished: vendor.isPublished,
       ...(Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, vendor[network] ?? ""])) as Record<
         (typeof SOCIAL_NETWORKS)[number],
@@ -139,13 +167,15 @@ export async function getVendorPhotos(vendorId: string) {
 
 // Russian labels from the site's own translations, so the admin and the site never disagree.
 export async function getVendorOptions() {
-  const [tCategory, tMarz] = await Promise.all([
+  const [tCategory, tMarz, tVenue] = await Promise.all([
     getTranslations({ locale: "ru", namespace: "Category" }),
     getTranslations({ locale: "ru", namespace: "Marz" }),
+    getTranslations({ locale: "ru", namespace: "VenueDetails" }),
   ]);
   return {
     categories: CATEGORIES.map((value) => ({ value, label: tCategory(`${value}.name`) })),
     marzes: MARZES.map((value) => ({ value, label: tMarz(value) })),
+    cuisines: CUISINES.map((value) => ({ value, label: tVenue(`cuisines.${value}`) })),
   };
 }
 

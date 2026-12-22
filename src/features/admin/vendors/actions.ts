@@ -11,6 +11,7 @@ import { bucketStorage } from "@/shared/lib/storage";
 import { newClaimToken } from "@/features/vendor-claim/claim";
 import { SITE_SETTINGS_TAG } from "@/shared/lib/site-settings";
 import { VENDOR_COUNTS_TAG, VENDOR_PATHS_TAG, VENDOR_TOTAL_TAG, vendorTag } from "@/shared/lib/vendor-cache-tags";
+import { contentChanged } from "./content";
 import { OUTREACH_STATUSES } from "./outreach";
 import { VENDOR_TEXT_FIELDS, vendorSchema, type VendorField, type VendorFormValues } from "./schema";
 
@@ -33,6 +34,7 @@ function readForm(formData: FormData): VendorFormValues {
     >),
     extraCategories: formData.getAll("extraCategories").filter((value): value is string => typeof value === "string"),
     marzes: formData.getAll("marzes").filter((value): value is string => typeof value === "string"),
+    cuisines: formData.getAll("cuisines").filter((value): value is string => typeof value === "string"),
     isPublished: formData.get("isPublished") === "on",
   };
 }
@@ -58,7 +60,9 @@ export async function saveVendor(
   const before = vendorId ? await readVendorPagesState(vendorId) : null;
   try {
     if (id) {
-      await prisma.vendor.update({ where: { id }, data });
+      const current = await prisma.vendor.findUniqueOrThrow({ where: { id } });
+      const contentUpdatedAt = contentChanged(current, data) ? new Date() : current.contentUpdatedAt;
+      await prisma.vendor.update({ where: { id }, data: { ...data, contentUpdatedAt } });
     } else {
       id = (await prisma.vendor.create({ data, select: { id: true } })).id;
     }

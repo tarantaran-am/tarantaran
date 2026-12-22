@@ -23,12 +23,31 @@ const EMPTY_VALUES: VendorFormValues = {
   phone: "",
   address: "",
   marzes: [],
+  capacity: "",
+  guestPriceFrom: "",
+  guestPriceTo: "",
+  cuisines: [],
+  parking: "",
+  outdoor: "",
+  coords: "",
   isPublished: false,
   ...(Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, ""])) as Record<
     (typeof SOCIAL_NETWORKS)[number],
     string
   >),
 };
+
+const VENUE_NUMBERS = [
+  { field: "capacity", label: "Вместимость, гостей", placeholder: "350" },
+  { field: "guestPriceFrom", label: "Цена на гостя от, ֏", placeholder: "15 000" },
+  { field: "guestPriceTo", label: "Цена на гостя до, ֏", placeholder: "25 000" },
+] as const;
+
+const FLAG_OPTIONS = [
+  { value: "", label: "Не указано" },
+  { value: "yes", label: "Есть" },
+  { value: "no", label: "Нет" },
+];
 
 const LANGUAGES = [
   { suffix: "Ru", label: "на русском" },
@@ -198,6 +217,80 @@ export function VendorForm({
 
       <Section title="Где работает">
         <MarzPicker options={options.marzes} defaultSelected={values.marzes} error={error("marzes")} />
+      </Section>
+
+      <Section title="Для зала">
+        <p className="-mt-3 text-xs text-muted-foreground">
+          Заполняйте только проверенное. Пустые поля на сайте не показываются.
+        </p>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          {VENUE_NUMBERS.map(({ field, label, placeholder }) => (
+            <Field key={field} label={label} htmlFor={field} error={error(field)}>
+              <Input
+                id={field}
+                name={field}
+                inputMode="numeric"
+                defaultValue={values[field]}
+                placeholder={placeholder}
+                maxLength={12}
+                autoComplete="off"
+                aria-invalid={invalid(field) || undefined}
+              />
+            </Field>
+          ))}
+        </div>
+        <Field label="Кухня" htmlFor="cuisines">
+          <div id="cuisines" className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
+            {options.cuisines.map(({ value, label }) => (
+              <label key={value} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  name="cuisines"
+                  value={value}
+                  defaultChecked={values.cuisines.includes(value)}
+                  className="size-4 accent-foreground"
+                />
+                <span className="inline-block first-letter:uppercase">{label}</span>
+              </label>
+            ))}
+          </div>
+        </Field>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field label="Парковка" htmlFor="parking">
+            <FormSelect
+              id="parking"
+              name="parking"
+              defaultValue={values.parking}
+              placeholder="Не указано"
+              options={FLAG_OPTIONS}
+            />
+          </Field>
+          <Field label="Двор или терраса" htmlFor="outdoor">
+            <FormSelect
+              id="outdoor"
+              name="outdoor"
+              defaultValue={values.outdoor}
+              placeholder="Не указано"
+              options={FLAG_OPTIONS}
+            />
+          </Field>
+        </div>
+        <Field
+          label="Координаты"
+          htmlFor="coords"
+          error={error("coords")}
+          hint="Широта и долгота через запятую, как их копирует карта. На странице появится ссылка «Открыть на карте»."
+        >
+          <Input
+            id="coords"
+            name="coords"
+            defaultValue={values.coords}
+            placeholder="40.1777, 44.5126"
+            maxLength={60}
+            autoComplete="off"
+            aria-invalid={invalid("coords") || undefined}
+          />
+        </Field>
       </Section>
 
       <Section title="Публикация">

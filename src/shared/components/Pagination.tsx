@@ -4,10 +4,13 @@ import { getRequestLocale } from "@/i18n/locale";
 import {
   Pagination as PaginationRoot,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
+  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/shared/components/ui/pagination";
+import { pageNumbers } from "@/shared/lib/page-numbers";
 
 const disabledClass = "pointer-events-none opacity-35";
 
@@ -29,7 +32,7 @@ export async function Pagination({
 
   return (
     <PaginationRoot className="mt-14" aria-label={t("label")}>
-      <PaginationContent className="gap-2">
+      <PaginationContent className="gap-0.5 sm:gap-2">
         <PaginationItem>
           <PaginationPrevious
             href={isFirst ? undefined : href(page - 1)}
@@ -39,9 +42,24 @@ export async function Pagination({
             className={isFirst ? disabledClass : undefined}
           />
         </PaginationItem>
-        <PaginationItem className="px-2 text-sm text-muted-foreground">
-          {t("status", { page, totalPages })}
-        </PaginationItem>
+        {pageNumbers(page, totalPages).map((number, index) =>
+          number === "gap" ? (
+            <PaginationItem key={`gap-${index}`}>
+              <PaginationEllipsis className="w-5 text-muted-foreground" />
+            </PaginationItem>
+          ) : (
+            <PaginationItem key={number}>
+              <PaginationLink
+                href={href(number)}
+                isActive={number === page}
+                aria-label={t("page", { page: number })}
+                className="size-8 tabular-nums sm:size-9"
+              >
+                {number}
+              </PaginationLink>
+            </PaginationItem>
+          ),
+        )}
         <PaginationItem>
           <PaginationNext
             href={isLast ? undefined : href(page + 1)}

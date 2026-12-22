@@ -19,6 +19,7 @@ export function InvitationPage({
   rsvp,
   footer,
   screenHeight = "100svh",
+  embedded = false,
 }: {
   view: InvitationView;
   messages: InvitationMessages;
@@ -26,6 +27,8 @@ export function InvitationPage({
   rsvp: ReactNode;
   footer: ReactNode;
   screenHeight?: string;
+  // Shown inside a page that has its own <h1>: the couple's names are then plain text.
+  embedded?: boolean;
 }) {
   const theme = THEMES[view.template];
   const t = invitationTranslator(view.language, messages);
@@ -37,7 +40,7 @@ export function InvitationPage({
       className={cn("@container min-h-full", theme.page)}
       style={{ "--screen": screenHeight } as CSSProperties}
     >
-      <Hero view={view} theme={theme} t={t} date={when.date} />
+      <Hero view={view} theme={theme} t={t} date={when.date} heading={embedded ? "p" : "h1"} />
 
       <div className="mx-auto flex max-w-md flex-col gap-16 px-6 py-16">
         {view.message && (
@@ -148,13 +151,25 @@ function Section({ title, theme, children }: { title: string; theme: InvitationT
   );
 }
 
-function Names({ view, t, className }: { view: InvitationView; t: InvitationTranslator; className?: string }) {
+type HeadingTag = "h1" | "p";
+
+function Names({
+  view,
+  t,
+  heading: Heading,
+  className,
+}: {
+  view: InvitationView;
+  t: InvitationTranslator;
+  heading: HeadingTag;
+  className?: string;
+}) {
   return (
-    <h1 className={className}>
+    <Heading className={className}>
       <span className="block">{view.partnerOne}</span>
       <span className="my-1 block text-[0.45em] italic opacity-70">{t("and")}</span>
       <span className="block">{view.partnerTwo}</span>
-    </h1>
+    </Heading>
   );
 }
 
@@ -166,7 +181,13 @@ function Photo({ url, className, sizes }: { url: string; className: string; size
   );
 }
 
-type HeroProps = { view: InvitationView; theme: InvitationTheme; t: InvitationTranslator; date: string };
+type HeroProps = {
+  view: InvitationView;
+  theme: InvitationTheme;
+  t: InvitationTranslator;
+  date: string;
+  heading: HeadingTag;
+};
 
 // The first screen is what tells the templates apart; everything below it is shared.
 function Hero(props: HeroProps) {
@@ -190,20 +211,20 @@ function Hero(props: HeroProps) {
   }
 }
 
-function ClassicHero({ view, theme, t, date }: HeroProps) {
+function ClassicHero({ view, theme, t, date, heading }: HeroProps) {
   return (
     <header className="flex min-h-[var(--screen)] flex-col items-center justify-center px-6 py-16 text-center">
       <p className={cn("text-[11px] tracking-[0.3em] uppercase", theme.muted)}>{t("invite")}</p>
       {view.photoUrl && (
         <Photo url={view.photoUrl} sizes="280px" className="mt-10 aspect-[3/4] w-56 rounded-t-full shadow-sm" />
       )}
-      <Names view={view} t={t} className="mt-10 font-serif text-[3rem] leading-[1.05]" />
+      <Names view={view} t={t} heading={heading} className="mt-10 font-serif text-[3rem] leading-[1.05]" />
       <p className={cn("mt-8 font-serif text-lg", theme.accent)}>{date}</p>
     </header>
   );
 }
 
-function MinimalHero({ view, theme, t }: HeroProps) {
+function MinimalHero({ view, theme, t, heading: Heading }: HeroProps) {
   // The date as numbers is the centrepiece: 12 · 06 · 2027.
   const [year, month, day] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Yerevan" })
     .format(new Date(view.startsAt))
@@ -220,16 +241,16 @@ function MinimalHero({ view, theme, t }: HeroProps) {
           {year}
         </p>
         <div className={cn("my-10 border-t", theme.line)} />
-        <h1 className="font-sans text-[1.35rem] font-light tracking-[0.18em] uppercase">
+        <Heading className="font-sans text-[1.35rem] font-light tracking-[0.18em] uppercase">
           {view.partnerOne} <span className={theme.muted}>&amp;</span> {view.partnerTwo}
-        </h1>
+        </Heading>
         {view.photoUrl && <Photo url={view.photoUrl} sizes="448px" className="mt-10 aspect-[4/5] w-full grayscale" />}
       </div>
     </header>
   );
 }
 
-function PhotoHero({ view, t, date }: HeroProps) {
+function PhotoHero({ view, t, date, heading }: HeroProps) {
   return (
     <header className="relative flex min-h-[var(--screen)] flex-col justify-end overflow-hidden bg-[#2b2320] text-white">
       {view.photoUrl && (
@@ -246,7 +267,7 @@ function PhotoHero({ view, t, date }: HeroProps) {
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/10" />
       <div className="relative mx-auto w-full max-w-md px-6 pb-16">
         <p className="text-[11px] tracking-[0.3em] uppercase opacity-80">{t("invite")}</p>
-        <Names view={view} t={t} className="mt-6 font-serif text-[3.2rem] leading-[1.02]" />
+        <Names view={view} t={t} heading={heading} className="mt-6 font-serif text-[3.2rem] leading-[1.02]" />
         <p className="mt-6 font-serif text-lg opacity-90">{date}</p>
       </div>
     </header>
@@ -254,7 +275,7 @@ function PhotoHero({ view, t, date }: HeroProps) {
 }
 
 // An arch of two thin lines, a sprig of leaves above the names and below the date.
-function GardenHero({ view, theme, t, date }: HeroProps) {
+function GardenHero({ view, theme, t, date, heading }: HeroProps) {
   return (
     <header className="flex min-h-[var(--screen)] flex-col items-center justify-center px-6 py-16 text-center">
       <div
@@ -270,7 +291,12 @@ function GardenHero({ view, theme, t, date }: HeroProps) {
         <Sprig className={cn("w-28", theme.accent)} />
         <p className={cn("mt-6 text-[11px] tracking-[0.3em] uppercase", theme.muted)}>{t("invite")}</p>
         {view.photoUrl && <Photo url={view.photoUrl} sizes="176px" className="mt-8 aspect-square w-44 rounded-full" />}
-        <Names view={view} t={t} className="mt-8 font-serif text-[2.6rem] leading-[1.05] text-balance" />
+        <Names
+          view={view}
+          t={t}
+          heading={heading}
+          className="mt-8 font-serif text-[2.6rem] leading-[1.05] text-balance"
+        />
         <p className={cn("mt-8 font-serif text-lg", theme.accent)}>{date}</p>
         <Sprig className={cn("mt-8 w-20 rotate-180", theme.accent)} />
       </div>
@@ -279,7 +305,7 @@ function GardenHero({ view, theme, t, date }: HeroProps) {
 }
 
 // Night blue, a double gold frame like an engraved card.
-function EveningHero({ view, theme, t, date }: HeroProps) {
+function EveningHero({ view, theme, t, date, heading }: HeroProps) {
   return (
     <header className="relative flex min-h-[var(--screen)] flex-col items-center justify-center px-12 py-20 text-center">
       <div
@@ -298,7 +324,12 @@ function EveningHero({ view, theme, t, date }: HeroProps) {
           className="mt-10 aspect-square w-44 rounded-full ring-1 ring-[#c9a96e]/60 ring-offset-[6px] ring-offset-[#151a2c]"
         />
       )}
-      <Names view={view} t={t} className="mt-10 font-serif text-[2.8rem] leading-[1.05] text-balance" />
+      <Names
+        view={view}
+        t={t}
+        heading={heading}
+        className="mt-10 font-serif text-[2.8rem] leading-[1.05] text-balance"
+      />
       <div className={cn("mt-8 flex items-center gap-3", theme.accent)}>
         <span aria-hidden="true" className="h-px w-8 bg-current opacity-60" />
         <p className="font-serif text-lg">{date}</p>
@@ -309,7 +340,7 @@ function EveningHero({ view, theme, t, date }: HeroProps) {
 }
 
 // A pomegranate-red first screen with an Armenian rosette, cream text and a framed photo.
-function PomegranateHero({ view, t, date }: HeroProps) {
+function PomegranateHero({ view, t, date, heading }: HeroProps) {
   return (
     <header className="relative flex min-h-[var(--screen)] flex-col items-center justify-center overflow-hidden bg-[#6e1a26] px-6 py-16 text-center text-[#fbf0e4]">
       <Rosette className="pointer-events-none absolute -top-20 -right-20 w-72 text-[#e8c79c] opacity-10" />
@@ -323,14 +354,19 @@ function PomegranateHero({ view, t, date }: HeroProps) {
           className="mt-10 aspect-[4/5] w-52 rounded-[1.5rem] border-[6px] border-[#fbf0e4]/90 shadow-lg"
         />
       )}
-      <Names view={view} t={t} className="relative mt-10 font-serif text-[3rem] leading-[1.05] text-balance" />
+      <Names
+        view={view}
+        t={t}
+        heading={heading}
+        className="relative mt-10 font-serif text-[3rem] leading-[1.05] text-balance"
+      />
       <p className="relative mt-6 font-serif text-lg text-[#e8c79c]">{date}</p>
     </header>
   );
 }
 
 // Powder pink, italic names over a large soft ampersand, an oval photo.
-function BlushHero({ view, theme, t, date }: HeroProps) {
+function BlushHero({ view, theme, t, date, heading }: HeroProps) {
   return (
     <header className="relative flex min-h-[var(--screen)] flex-col items-center justify-center overflow-hidden px-6 py-16 text-center">
       <span
@@ -346,14 +382,19 @@ function BlushHero({ view, theme, t, date }: HeroProps) {
       {view.photoUrl && (
         <Photo url={view.photoUrl} sizes="192px" className="mt-10 aspect-[3/4] w-48 rounded-[50%] shadow-sm" />
       )}
-      <Names view={view} t={t} className="relative mt-10 font-serif text-[3.2rem] leading-[1.02] text-balance italic" />
+      <Names
+        view={view}
+        t={t}
+        heading={heading}
+        className="relative mt-10 font-serif text-[3.2rem] leading-[1.02] text-balance italic"
+      />
       <p className={cn("relative mt-8 font-serif text-lg", theme.accent)}>{date}</p>
     </header>
   );
 }
 
 // A magazine page: large names on the left, a wide photo, the date split into a row of three.
-function ApricotHero({ view, theme, t }: HeroProps) {
+function ApricotHero({ view, theme, t, heading: Heading }: HeroProps) {
   const value = new Date(view.startsAt);
   const part = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(view.language, { timeZone: WEDDING_TIME_ZONE, ...options }).format(value);
@@ -361,11 +402,11 @@ function ApricotHero({ view, theme, t }: HeroProps) {
     <header className="flex min-h-[var(--screen)] flex-col justify-center px-6 py-14">
       <div className="mx-auto w-full max-w-md">
         <p className={cn("text-[11px] font-semibold tracking-[0.3em] uppercase", theme.accent)}>{t("invite")}</p>
-        <h1 className="mt-8 font-serif text-[clamp(2.6rem,15cqw,4.2rem)] leading-[0.98] break-words">
+        <Heading className="mt-8 font-serif text-[clamp(2.6rem,15cqw,4.2rem)] leading-[0.98] break-words">
           <span className="block">{view.partnerOne}</span>
           <span className={cn("block italic", theme.accent)}>&amp;</span>
           <span className="block">{view.partnerTwo}</span>
-        </h1>
+        </Heading>
         {view.photoUrl && (
           <Photo url={view.photoUrl} sizes="448px" className="mt-10 aspect-[4/3] w-full rounded-[2rem]" />
         )}

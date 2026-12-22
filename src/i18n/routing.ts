@@ -8,6 +8,10 @@ export const routing = defineRouting({
 
   localePrefix: "always",
 
+  // The pages and the sitemap list the language versions themselves. The Link header would name another x-default:
+  // the address without a language, which only redirects.
+  alternateLinks: false,
+
   localeDetection: true,
 });
 

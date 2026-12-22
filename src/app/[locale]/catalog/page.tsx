@@ -1,7 +1,9 @@
-import { staticPageMetadata } from "@/shared/config/seo";
+import { getCatalogMetadata } from "@/features/catalog/metadata";
 import { CatalogScreen } from "@/features/catalog/CatalogScreen";
 
-export const generateMetadata = staticPageMetadata("CatalogPage", "/catalog");
+export async function generateMetadata(props: PageProps<"/[locale]/catalog">) {
+  return getCatalogMetadata(await props.searchParams);
+}
 
 export default async function CatalogPage(props: PageProps<"/[locale]/catalog">) {
   return <CatalogScreen searchParams={await props.searchParams} />;

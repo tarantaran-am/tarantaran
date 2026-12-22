@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { vendorTagsToRefresh, type VendorPagesState } from "./vendor-pages";
+import { vendorPathsToAnnounce, vendorTagsToRefresh, type VendorPagesState } from "./vendor-pages";
 
 const shown: VendorPagesState = {
   slug: "anna-photo",
@@ -7,6 +7,7 @@ const shown: VendorPagesState = {
   extraCategories: [],
   isPublished: true,
   outreachStatus: "not_contacted",
+  contentUpdatedAt: null,
 };
 
 const anna = "vendor:photographers/anna-photo";
@@ -43,8 +44,47 @@ describe("vendorTagsToRefresh", () => {
     );
   });
 
+  it("refreshes the address list, which the sitemap dates come from, when a shown vendor's content changes", () => {
+    const contentUpdatedAt = new Date("2026-12-23T10:00:00Z");
+    expect(vendorTagsToRefresh(shown, { ...shown, contentUpdatedAt }, false).sort()).toEqual(
+      [anna, "vendor-paths"].sort(),
+    );
+    const hidden = { ...shown, isPublished: false };
+    expect(vendorTagsToRefresh(hidden, { ...hidden, contentUpdatedAt }, false)).toEqual([anna]);
+  });
+
   it("treats agreeing as appearing on the site while unconfirmed vendors are hidden", () => {
     expect(vendorTagsToRefresh(shown, { ...shown, outreachStatus: "agreed" }, true).sort()).toEqual(everything);
     expect(vendorTagsToRefresh(shown, { ...shown, outreachStatus: "awaiting_reply" }, true)).toEqual([anna]);
+  });
+});
+
+describe("vendorPathsToAnnounce", () => {
+  const page = "/catalog/photographers/anna-photo";
+
+  it("reports the page when a shown vendor is added, edited or taken down", () => {
+    expect(vendorPathsToAnnounce(null, shown, false)).toEqual([page]);
+    expect(vendorPathsToAnnounce(shown, shown, false)).toEqual([page]);
+    expect(vendorPathsToAnnounce(shown, null, false)).toEqual([page]);
+    expect(vendorPathsToAnnounce(shown, { ...shown, outreachStatus: "declined" }, false)).toEqual([page]);
+  });
+
+  it("reports both addresses when the slug changes", () => {
+    expect(vendorPathsToAnnounce(shown, { ...shown, slug: "anna" }, false)).toEqual([
+      page,
+      "/catalog/photographers/anna",
+    ]);
+  });
+
+  it("reports nothing for a vendor who is not on the site", () => {
+    const hidden = { ...shown, isPublished: false };
+    expect(vendorPathsToAnnounce(null, hidden, false)).toEqual([]);
+    expect(vendorPathsToAnnounce(hidden, hidden, false)).toEqual([]);
+    expect(vendorPathsToAnnounce(shown, shown, true)).toEqual([]);
+  });
+
+  it("reports a status change only when it shows on the page", () => {
+    expect(vendorPathsToAnnounce(shown, { ...shown, outreachStatus: "awaiting_reply" }, false)).toEqual([]);
+    expect(vendorPathsToAnnounce(shown, { ...shown, outreachStatus: "agreed" }, false)).toEqual([page]);
   });
 });

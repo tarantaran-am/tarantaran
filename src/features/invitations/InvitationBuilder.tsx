@@ -638,6 +638,7 @@ function Builder({
             messages={messages}
             isPast={false}
             screenHeight="min(740px, 80svh - 20px)"
+            embedded
             rsvp={<RsvpForm slug={null} view={view} messages={messages} theme={THEMES[view.template]} />}
             footer={null}
           />

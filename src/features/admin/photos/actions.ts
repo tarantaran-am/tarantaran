@@ -113,6 +113,7 @@ async function findPhoto(photoId: string) {
 // Photos show only on the vendor's own page (the catalog cards are rendered on every request).
 async function refresh(vendorId: string) {
   revalidatePath(`/admin/vendors/${vendorId}`);
-  const vendor = await readVendorPagesState(vendorId);
-  await refreshVendorPages(vendor, vendor);
+  const before = await readVendorPagesState(vendorId);
+  await prisma.vendor.update({ where: { id: vendorId }, data: { contentUpdatedAt: new Date() } });
+  await refreshVendorPages(before, await readVendorPagesState(vendorId));
 }

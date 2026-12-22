@@ -32,6 +32,9 @@ export async function CategoryScreen({
     page: Number(searchParams.page),
   });
 
+  // Past the last page there is nothing to show: a 404, or search engines would keep endless empty pages.
+  if (page > totalPages) notFound();
+
   const pageHref = (p: number) =>
     withQuery(`/catalog/${category.slug}`, { marz, verified: verified ? 1 : undefined, page: p > 1 ? p : undefined });
 

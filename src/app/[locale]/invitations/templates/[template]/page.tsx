@@ -26,14 +26,15 @@ export async function generateMetadata(
     getTranslations("InvitationsLanding"),
     getTranslations("Invitations.templates"),
   ]);
+  const path = `/invitations/templates/${template}`;
   const name = tNames(template);
   const title = t("demo.metaTitle", { name });
   const description = t("demo.metaDescription", { name, description: t(`descriptions.${template}`) });
   return {
     title,
     description,
-    ...(await localizedAlternates(`/invitations/templates/${template}`)),
-    openGraph: await localizedOpenGraph({ title, description }),
+    ...(await localizedAlternates(path)),
+    openGraph: await localizedOpenGraph(path, { title, description }),
   };
 }
 

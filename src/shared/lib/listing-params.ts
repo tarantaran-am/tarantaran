@@ -1,3 +1,5 @@
+import { withQuery } from "@/shared/lib/url";
+
 export type SearchParams = Record<string, string | string[] | undefined>;
 
 export function stringParam(value: string | string[] | undefined): string {
@@ -6,6 +8,15 @@ export function stringParam(value: string | string[] | undefined): string {
 
 export function flagParam(value: string | string[] | undefined): boolean {
   return value === "1";
+}
+
+// The address search engines should keep for a listing: every page has its own, a filtered listing has none.
+export function listingAddress(
+  path: string,
+  { page: requested, filtered }: { page: string | string[] | undefined; filtered: boolean },
+): { path: string; page: number } {
+  const page = filtered ? 1 : normalizePage(Number(requested));
+  return { path: page > 1 ? withQuery(path, { page }) : path, page };
 }
 
 export const MAX_PAGE = 10_000;

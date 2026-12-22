@@ -70,6 +70,7 @@ export async function TemplateDemoScreen({ template }: { template: InvitationTem
                 messages={messages}
                 isPast={false}
                 screenHeight="min(740px, 85svh - 20px)"
+                embedded
                 rsvp={<RsvpForm slug={null} view={view} messages={messages} theme={THEMES[template]} />}
                 footer={null}
               />
