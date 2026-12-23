@@ -32,9 +32,8 @@ export function PhotoField({
     setBusy(true);
     setFailed(false);
     try {
-      const { blob, extension } = await preparePhoto(file);
-      const request = await requestInvitationPhotoUpload(invitationId, extension);
-      if ("error" in request) throw new Error(request.error);
+      const blob = await preparePhoto(file);
+      const request = await requestInvitationPhotoUpload(invitationId);
       await uploadToSignedUrl(request.uploadUrl, blob);
       const result = await setInvitationPhoto(invitationId, request.path);
       if ("error" in result) throw new Error(result.error);

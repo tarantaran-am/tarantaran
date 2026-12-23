@@ -87,8 +87,8 @@ export function PhotoManager({ vendorId, photos }: { vendorId: string; photos: A
 
     for (const { file, key } of queued) {
       try {
-        const { blob, extension } = await preparePhoto(file);
-        const ticket = await requestPhotoUpload(vendorId, extension);
+        const blob = await preparePhoto(file);
+        const ticket = await requestPhotoUpload(vendorId);
         if ("error" in ticket) throw new Error(ticket.error);
         await uploadToSignedUrl(ticket.uploadUrl, blob);
         const saved = await addPhoto(vendorId, ticket.path);

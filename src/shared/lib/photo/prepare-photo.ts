@@ -1,6 +1,7 @@
-import { MIN_SHORT_SIDE, PHOTO_LONG_SIDE, PHOTO_QUALITY, type PhotoExtension } from "./limits";
+import { MIN_SHORT_SIDE, PHOTO_LONG_SIDE } from "./limits";
 
-export type PreparedPhoto = { blob: Blob; extension: PhotoExtension };
+// High, because the server compresses the photo once more, into the WebP that is stored.
+const UPLOAD_QUALITY = 0.92;
 
 const HEIC_TYPES = new Set(["image/heic", "image/heif"]);
 const isHeic = (file: File) => HEIC_TYPES.has(file.type) || /\.hei[cf]$/i.test(file.name);
@@ -14,9 +15,9 @@ async function openPhoto(file: File): Promise<ImageBitmap> {
   return heicTo({ blob: file, type: "bitmap", options: { imageOrientation: "from-image" } });
 }
 
-// Scales a photo down in the browser and re-encodes it, so uploads stay small and the phone's
-// EXIF rotation is baked in. WebP where the browser can encode it, JPEG otherwise.
-export async function preparePhoto(file: File): Promise<PreparedPhoto> {
+// Scales a photo down in the browser, so that uploads from a phone are quick, and turns any format it can
+// open into JPEG, which every browser can write. The server makes the stored WebP from it (see uploads.ts).
+export async function preparePhoto(file: File): Promise<Blob> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await openPhoto(file);
@@ -34,25 +35,21 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const context = canvas.getContext("2d")!;
+  // JPEG has no transparency: without this the transparent parts of a PNG turn black.
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
 
-  const webp = await toBlob(canvas, "image/webp");
-  // Browsers that can't encode WebP silently return PNG instead.
-  if (webp?.type === "image/webp") return { blob: webp, extension: "webp" };
-  const jpeg = await toBlob(canvas, "image/jpeg");
+  const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", UPLOAD_QUALITY));
   if (!jpeg) throw new Error("Не удалось подготовить фото.");
-  return { blob: jpeg, extension: "jpg" };
-}
-
-function toBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
-  return new Promise((resolve) => canvas.toBlob(resolve, type, PHOTO_QUALITY));
+  return jpeg;
 }
 
 // Sends the file to a signed Storage URL, the same form the Supabase client library uses.
 export async function uploadToSignedUrl(uploadUrl: string, blob: Blob): Promise<void> {
   const body = new FormData();
-  body.append("cacheControl", "31536000");
   body.append("", blob);
   const response = await fetch(uploadUrl, { method: "PUT", body });
   if (!response.ok) throw new Error("Не удалось загрузить файл.");

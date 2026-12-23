@@ -9,7 +9,7 @@ import { ChevronLeft, ChevronRight, ImagePlus, LoaderCircle, X } from "lucide-re
 import { PHOTO_ACCEPT } from "@/shared/lib/photo/limits";
 import { preparePhoto, uploadToSignedUrl } from "@/shared/lib/photo/prepare-photo";
 import { cn } from "cn";
-import { requestApplicationPhotoUpload } from "./actions";
+import { finishApplicationPhotoUpload, requestApplicationPhotoUpload } from "./actions";
 import { MAX_PHOTOS } from "./schema";
 
 const iconButton =
@@ -45,11 +45,13 @@ export function ApplicationPhotos({
     onBusyChange(true);
     for (const file of batch) {
       try {
-        const { blob, extension } = await preparePhoto(file);
-        const ticket = await requestApplicationPhotoUpload(extension);
+        const blob = await preparePhoto(file);
+        const ticket = await requestApplicationPhotoUpload();
         if ("error" in ticket) throw new Error(ticket.error);
         await uploadToSignedUrl(ticket.uploadUrl, blob);
-        setPhotos((current) => [...current, ticket.url]);
+        const photo = await finishApplicationPhotoUpload(ticket.path);
+        if ("error" in photo) throw new Error(photo.error);
+        setPhotos((current) => [...current, photo.url]);
       } catch {
         setFailed((count) => count + 1);
       } finally {

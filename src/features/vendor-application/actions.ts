@@ -1,12 +1,11 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import * as Sentry from "@sentry/nextjs";
 import { requireAccount } from "@/features/auth/dal";
 import type { Account } from "@/generated/prisma/client";
 import { prisma } from "@/shared/lib/db";
-import { isPhotoExtension, type PhotoExtension } from "@/shared/lib/photo/limits";
+import { finishPhotoUpload, startPhotoUpload, type PhotoUpload } from "@/shared/lib/photo/uploads";
 import { bucketStorage } from "@/shared/lib/storage";
 import {
   APPLICATION_TEXT_FIELDS,
@@ -32,16 +31,21 @@ async function requireVendor(): Promise<Account | null> {
 
 const photoFolder = (accountId: string) => `applications/${accountId}`;
 
-// Photos go straight from the browser to Storage by a signed URL; the form then sends their URLs.
-// Each file has a fresh name, so a replaced photo can't hide behind a CDN cache of the old one.
-export async function requestApplicationPhotoUpload(
-  extension: PhotoExtension,
-): Promise<{ uploadUrl: string; url: string } | { error: "format" | "forbidden" }> {
+// Photos go straight from the browser to Storage by a signed URL, then the server stores them as WebP;
+// the form sends the URLs of those.
+export async function requestApplicationPhotoUpload(): Promise<PhotoUpload | { error: "forbidden" }> {
   const account = await requireVendor();
   if (!account) return { error: "forbidden" };
-  if (!isPhotoExtension(extension)) return { error: "format" };
-  const path = `${photoFolder(account.id)}/${randomUUID()}.${extension}`;
-  return { uploadUrl: await storage.createSignedUploadUrl(path), url: storage.publicUrl(path) };
+  return startPhotoUpload("vendors", account.id);
+}
+
+export async function finishApplicationPhotoUpload(
+  path: string,
+): Promise<{ url: string } | { error: "forbidden" | "upload" }> {
+  const account = await requireVendor();
+  if (!account) return { error: "forbidden" };
+  const url = await finishPhotoUpload("vendors", account.id, path, photoFolder(account.id));
+  return url ? { url } : { error: "upload" };
 }
 
 function readForm(formData: FormData): ApplicationValues {

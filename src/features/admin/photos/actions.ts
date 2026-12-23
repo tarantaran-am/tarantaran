@@ -1,29 +1,23 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/shared/lib/db";
 import { requireAdmin } from "@/features/admin/auth/dal";
 import { readVendorPagesState, refreshVendorPages } from "@/features/admin/revalidate";
-import { isPhotoExtension, type PhotoExtension } from "@/shared/lib/photo/limits";
+import { finishPhotoUpload, startPhotoUpload, type PhotoUpload } from "@/shared/lib/photo/uploads";
 import { bucketStorage } from "@/shared/lib/storage";
 import { MAX_PHOTOS } from "./limits";
 import { z } from "zod";
 
-const { createSignedUploadUrl, objectExists, pathFromPublicUrl, publicUrl, removeObjects } = bucketStorage("vendors");
+const { pathFromPublicUrl, removeObjects } = bucketStorage("vendors");
 
 // Uploading is two steps: the browser asks for a signed URL, uploads straight to Storage,
-// then reports the file back so it gets a row. Files are named by vendor id and a random id,
-// never reused, so a new photo can't be hidden behind a year-long CDN cache of an old one.
+// then reports the file back so the server stores it as WebP and it gets a row.
 const isUuid = (value: string) => z.uuid().safeParse(value).success;
 
-export async function requestPhotoUpload(
-  vendorId: string,
-  extension: PhotoExtension,
-): Promise<{ path: string; uploadUrl: string } | { error: string }> {
+export async function requestPhotoUpload(vendorId: string): Promise<PhotoUpload | { error: string }> {
   await requireAdmin();
   if (!isUuid(vendorId)) return { error: "Подрядчик не найден." };
-  if (!isPhotoExtension(extension)) return { error: "Неподдерживаемый формат." };
 
   const count = await prisma.photo.count({ where: { vendorId } });
   if (count >= MAX_PHOTOS) return { error: `У подрядчика уже ${MAX_PHOTOS} фото — это максимум.` };
@@ -31,21 +25,20 @@ export async function requestPhotoUpload(
     return { error: "Подрядчик не найден." };
   }
 
-  const path = `${vendorId}/${randomUUID()}.${extension}`;
-  return { path, uploadUrl: await createSignedUploadUrl(path) };
+  return startPhotoUpload("vendors", vendorId);
 }
 
 export async function addPhoto(vendorId: string, path: string): Promise<{ error?: string }> {
   await requireAdmin();
   if (!isUuid(vendorId)) return { error: "Подрядчик не найден." };
-  const expected = new RegExp(`^${vendorId}/[0-9a-f-]{36}\\.(webp|jpg)$`);
-  if (!expected.test(path) || !(await objectExists(path))) return { error: "Файл не загрузился, попробуйте ещё раз." };
+  const blobUrl = await finishPhotoUpload("vendors", vendorId, path, vendorId);
+  if (!blobUrl) return { error: "Файл не загрузился, попробуйте ещё раз." };
 
   const photos = await prisma.photo.findMany({ where: { vendorId }, select: { sortOrder: true } });
   await prisma.photo.create({
     data: {
       vendorId,
-      blobUrl: publicUrl(path),
+      blobUrl,
       isApproved: true,
       isCover: photos.length === 0,
       sortOrder: Math.max(-1, ...photos.map((photo) => photo.sortOrder)) + 1,

@@ -1,11 +1,10 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import * as Sentry from "@sentry/nextjs";
 import { requireAccount } from "@/features/auth/dal";
 import { Prisma, type Invitation } from "@/generated/prisma/client";
 import { prisma } from "@/shared/lib/db";
-import { isPhotoExtension } from "@/shared/lib/photo/limits";
+import { finishPhotoUpload, startPhotoUpload, type PhotoUpload } from "@/shared/lib/photo/uploads";
 import { bucketStorage } from "@/shared/lib/storage";
 import { draftShapeSchema, type DraftShape, type InvitationDraft, type InvitationField } from "./content";
 import { refreshPublicPage, writeInvitation } from "./save";
@@ -106,16 +105,11 @@ export async function deleteInvitation(id: string): Promise<void> {
   refreshPublicPage(invitation);
 }
 
-// Photos go straight from the browser to Storage by a signed URL, then get attached here. Each file has
-// a fresh name, so a replaced photo can't hide behind a CDN cache of the old one.
-export async function requestInvitationPhotoUpload(
-  id: string,
-  extension: string,
-): Promise<{ path: string; uploadUrl: string } | { error: "format" }> {
+// Photos go straight from the browser to Storage by a signed URL, then get stored as WebP
+// and attached here.
+export async function requestInvitationPhotoUpload(id: string): Promise<PhotoUpload> {
   const invitation = await ownInvitation(id);
-  if (!isPhotoExtension(extension)) return { error: "format" };
-  const path = `${invitation.id}/${randomUUID()}.${extension}`;
-  return { path, uploadUrl: await storage.createSignedUploadUrl(path) };
+  return startPhotoUpload("invitations", invitation.id);
 }
 
 export async function setInvitationPhoto(
@@ -123,10 +117,9 @@ export async function setInvitationPhoto(
   path: string,
 ): Promise<{ photoUrl: string } | { error: "upload" }> {
   const invitation = await ownInvitation(id);
-  const expected = new RegExp(`^${invitation.id}/[0-9a-f-]{36}\\.(webp|jpg)$`);
-  if (!expected.test(path) || !(await storage.objectExists(path))) return { error: "upload" };
+  const photoUrl = await finishPhotoUpload("invitations", invitation.id, path, invitation.id);
+  if (!photoUrl) return { error: "upload" };
 
-  const photoUrl = storage.publicUrl(path);
   await prisma.invitation.update({ where: { id }, data: { photoUrl } });
   await removePhotoFile(invitation.photoUrl);
   refreshPublicPage(invitation);
