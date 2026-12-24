@@ -43,6 +43,8 @@ const VENUE_NUMBERS = [
   { field: "guestPriceTo", label: "Цена на гостя до, ֏", placeholder: "25 000" },
 ] as const;
 
+const VENUE_ERROR_FIELDS = ["capacity", "guestPriceFrom", "guestPriceTo", "coords"] as const;
+
 const FLAG_OPTIONS = [
   { value: "", label: "Не указано" },
   { value: "yes", label: "Есть" },
@@ -75,9 +77,18 @@ export function VendorForm({
     return VENDOR_FIELD_ERRORS[field] ?? "Проверьте значение.";
   };
 
+  // The categories as picked right now; they start over whenever the form remounts with new values.
+  const formKey = JSON.stringify(values);
+  const initialPick = { formKey, category: values.category, extraCategories: values.extraCategories };
+  const [picked, setPicked] = useState(initialPick);
+  if (picked.formKey !== formKey) setPicked(initialPick);
+  // An error in the venue fields shows them too, or there would be no way to see what blocks saving.
+  const showVenueFields =
+    picked.category === "venues" || picked.extraCategories.includes("venues") || VENUE_ERROR_FIELDS.some(invalid);
+
   return (
     // Base UI inputs don't accept a new defaultValue, so the form remounts with the returned values instead.
-    <form key={JSON.stringify(values)} action={formAction} className="flex max-w-3xl flex-col gap-10">
+    <form key={formKey} action={formAction} className="flex max-w-3xl flex-col gap-10">
       <Section title="Основное">
         {LANGUAGES.map(({ suffix, label }) => {
           const field = `name${suffix}` as const;
@@ -107,6 +118,7 @@ export function VendorForm({
             placeholder="Выберите категорию"
             options={options.categories}
             invalid={invalid("category")}
+            onValueChange={(category) => setPicked((current) => ({ ...current, category }))}
           />
         </Field>
         <Field
@@ -122,6 +134,14 @@ export function VendorForm({
                   name="extraCategories"
                   value={value}
                   defaultChecked={values.extraCategories.includes(value)}
+                  onChange={({ target: { checked } }) =>
+                    setPicked((current) => ({
+                      ...current,
+                      extraCategories: checked
+                        ? [...current.extraCategories, value]
+                        : current.extraCategories.filter((category) => category !== value),
+                    }))
+                  }
                   className="size-4 accent-foreground"
                 />
                 {label}
@@ -219,7 +239,8 @@ export function VendorForm({
         <MarzPicker options={options.marzes} defaultSelected={values.marzes} error={error("marzes")} />
       </Section>
 
-      <Section title="Для зала">
+      {/* Hidden, not removed: a missing field would be saved as empty and wipe what the card has. */}
+      <Section title="Для зала" hidden={!showVenueFields}>
         <p className="-mt-3 text-xs text-muted-foreground">
           Заполняйте только проверенное. Пустые поля на сайте не показываются.
         </p>
@@ -369,9 +390,9 @@ function MarzPicker({
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, hidden, children }: { title: string; hidden?: boolean; children: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-5">
+    <fieldset hidden={hidden} className="flex flex-col gap-5">
       <legend className="mb-5 text-[10px] tracking-[0.22em] text-muted-foreground uppercase">{title}</legend>
       {children}
     </fieldset>
